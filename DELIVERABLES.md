@@ -156,6 +156,9 @@
 | 混合推理演示 | `examples/hybrid-demo.ts` | 真实演示远程调用降低 | `npm run hybrid:demo` |
 | 演示 | `examples/demo.ts` / `_smoke.ts` | 离线完整演示 | `npm run demo` |
 | **端点经验闭环门禁** | `examples/endpoint-experience-check.ts` | 跨会话先验 / 冷启动让位 / 硬过滤不绕过 / 回写闭环 / 失效回退（离线确定性） | `npm run endpoint:check` (13) |
+| **缺席检测门禁** | `examples/capability-check.ts` | 应有能力盘点（13 维）/ gap 显式登记 / 多模态防回归 | `npm run capability:check` |
+| **账本新鲜度门禁** | `examples/ledger-freshness-check.ts` | 当前版本必须在 journal/lessons 都有非空记账 | `npm run ledger:freshness` |
+| 评测 run 状态检查 | `examples/bench-run-check.py` | 只读查 GitHub Actions bench run / cron / 只数 `status=ok` | `python3 examples/bench-run-check.py` |
 
 ### 3.5 测试套件 — ✅
 | 产出物 | 路径 | 覆盖 | 项 |
