@@ -1,6 +1,6 @@
 {
   "name": "bro2",
-  "version": "2.37.0",
+  "version": "2.38.0",
   "type": "module",
   "description": "bro2 · 通用 Agent 运行时（含 RSI 有界可验证自我改进）— 零第三方依赖",
   "license": "MIT",
@@ -21,6 +21,8 @@
     "web": "node --experimental-strip-types --no-warnings bin/agentos.ts web",
     "demo": "node --experimental-strip-types --no-warnings examples/demo.ts",
     "verify": "node --experimental-strip-types --no-warnings examples/verify.ts",
+    "capability:check": "node --experimental-strip-types --no-warnings examples/capability-check.ts",
+    "ledger:freshness": "node --experimental-strip-types --no-warnings examples/ledger-freshness-check.ts",
     "eval": "node --experimental-strip-types --no-warnings bin/agentos.ts eval --mode deterministic",
     "eval:live": "node --experimental-strip-types --no-warnings bin/agentos.ts eval --mode live",
     "eval:truth": "node --experimental-strip-types --no-warnings bin/agentos.ts eval --mode deterministic --tasks data/truth-tasks.jsonl --baseline data/truth-baseline.json",

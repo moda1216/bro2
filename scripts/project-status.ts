@@ -14,7 +14,9 @@ interface Gate {
 const GATES: Gate[] = [
   // 测试集已增至 336 用例，其中 RSI/eval 端到端用例在负载波动机器上可达 60s+；300s 仅放宽墙钟超时，不放宽任何断言
   { id: "test", label: "单元测试 + e2e + 故障注入", cmd: "npm test", timeoutMs: 300_000, gate: true },
-  { id: "verify", label: "能力矩阵结构自检", cmd: "npm run verify", timeoutMs: 60_000, gate: true },
+  { id: "verify", label: "能力矩阵结构自检（已声明能力）", cmd: "npm run verify", timeoutMs: 60_000, gate: true },
+  { id: "capability", label: "缺席检测：应有能力盘点（含缺口显式登记）", cmd: "npm run capability:check", timeoutMs: 60_000, gate: true },
+  { id: "ledgerfresh", label: "账本新鲜度：当前版本已记账 + 经验已沉淀", cmd: "npm run ledger:freshness", timeoutMs: 60_000, gate: true },
   { id: "policy", label: "行为策略代码分支实证", cmd: "npm run policy:check", timeoutMs: 60_000, gate: true },
   { id: "rsi", label: "RSI 端到端 + 恶意候选注入", cmd: "npm run rsi:check", timeoutMs: 60_000, gate: true },
   { id: "contrast", label: "对比式改进 live 闭环（防 reward hacking）", cmd: "npm run contrast:live", timeoutMs: 60_000, gate: true },

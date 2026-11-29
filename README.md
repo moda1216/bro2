@@ -106,6 +106,8 @@ npm run cli -- run --task "计算 sum([12,18,25,31,14]) 并写入 notes.md" --pr
 | `npm run ship` | **改进即同步**：提交全部改动 + 推送 GitHub 远程 + 同步自检（复用仓库外 PAT 凭证） |
 | `npm run ship -- --rounds 8 "<msg>"` | 先推进 8 轮真实迭代，再提交并推送 |
 | `npm run push:check` | 只读检查本地是否已全部同步到远程，漏推即报错 |
+| `npm run capability:check` | 缺席检测：盘点**应有能力**是否遗漏（gap 须显式登记 reason+next），多模态防回归 |
+| `npm run ledger:freshness` | 账本新鲜度：当前版本必须在 journal/lessons 都有非空记账，防止自我迭代闭环被绕过 |
 | `npm run meta` | meta RSI：改进改进机制自身 |
 | `npm run benchmark` | 能力基准：ablation + 证据阶梯 + 领先度声明 |
 | `npm run auto:next` | 读计划账本，给出下一个任务卡（含验收标准与命中的历史教训） |
@@ -250,6 +252,7 @@ bro2 对自身能力保持可证伪的诚实标注：
 - **设计与架构** — [DESIGN.md](./DESIGN.md) · [docs/API.md](./docs/API.md)
 - **评测与基准** — [EVAL.md](./EVAL.md) · [BENCHMARK.md](./BENCHMARK.md)
 - **自我改进** — [RSI.md](./RSI.md) · [META-RSI.md](./META-RSI.md) · [docs/RSI-NEXT.md](./docs/RSI-NEXT.md) · [ITERATIONS.md](./ITERATIONS.md)
+- **检查机制** — [docs/CAPABILITY-GAP-DISCOVERY.md](./docs/CAPABILITY-GAP-DISCOVERY.md)：为什么全绿门禁没发现多模态缺失，及缺席检测 / 账本新鲜度两道门禁 + 四镜头审视协议
 - **竞争计划** — [docs/PLAN-TOP-HARNESS.md](./docs/PLAN-TOP-HARNESS.md)：同模型增益（HLR）与成本前沿路线、W1–W5 战役、13 周里程碑
 - **接入与运维** — [docs/FREE-LLM-APIS.md](./docs/FREE-LLM-APIS.md) · [docs/LOCAL-LLM.md](./docs/LOCAL-LLM.md) · [docs/TAKEOVER.md](./docs/TAKEOVER.md)
 - **工程管理** — [CHANGELOG.md](./CHANGELOG.md) · [ROADMAP.md](./ROADMAP.md) · [DELIVERABLES.md](./DELIVERABLES.md)

@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "note": "应有能力基线（capability baseline）。verify.ts 的 L0-L7 检查『已声明能力是否正确』；本清单检查『应有能力是否被遗漏』——缺席检测。每个维度必须有 status（covered/gap/deferred）与 evidence；gap/deferred 必须写 reason 与 next。新增/退役维度需在此登记并留 journal。",
+  "dimensions": [
+    {
+      "id": "text-chat",
+      "label": "文本对话问答",
+      "status": "covered",
+      "evidence": ["src/interfaces/api.ts", "tests/multimodal.test.ts"]
+    },
+    {
+      "id": "multimodal-input",
+      "label": "多模态输入（图片）",
+      "status": "covered",
+      "evidence": ["src/kernel/events.ts", "src/models/openai-compat.ts", "tests/multimodal.test.ts"],
+      "note": "v2.37.0 补齐。此前 v2.1.0–v2.36.0 缺失约 36 个版本而未被任何门禁发现——本清单存在的直接原因。"
+    },
+    {
+      "id": "tool-calling",
+      "label": "工具调用（原生 function calling）",
+      "status": "covered",
+      "evidence": ["src/tools/registry.ts", "src/kernel/loop.ts"]
+    },
+    {
+      "id": "streaming",
+      "label": "流式输出（SSE）",
+      "status": "covered",
+      "evidence": ["src/interfaces/api.ts", "src/interfaces/web/index.html"]
+    },
+    {
+      "id": "long-context",
+      "label": "长上下文压缩与预算",
+      "status": "covered",
+      "evidence": ["src/context/budget.ts"]
+    },
+    {
+      "id": "memory",
+      "label": "跨会话记忆",
+      "status": "covered",
+      "evidence": ["src/memory/store.ts"]
+    },
+    {
+      "id": "delegation",
+      "label": "子 Agent 派生与编排",
+      "status": "covered",
+      "evidence": ["src/delegation/subagent.ts", "src/tools/builtins/orchestration.ts"]
+    },
+    {
+      "id": "planning",
+      "label": "任务规划状态机",
+      "status": "covered",
+      "evidence": ["src/cognition/plan.ts"]
+    },
+    {
+      "id": "governance",
+      "label": "治理：沙箱/守卫/脱敏/审批",
+      "status": "covered",
+      "evidence": ["src/governance/permissions.ts", "src/governance/audit.ts"]
+    },
+    {
+      "id": "whitebox",
+      "label": "白盒可观测（事件流/Web UI）",
+      "status": "covered",
+      "evidence": ["src/interfaces/web/index.html", "src/interfaces/api.ts"]
+    },
+    {
+      "id": "self-evolution",
+      "label": "自我改进闭环（RSI/账本）",
+      "status": "covered",
+      "evidence": ["src/rsi", "data/plan/journal.jsonl"]
+    },
+    {
+      "id": "file-input",
+      "label": "文件/附件输入（PDF/CSV/文档）",
+      "status": "gap",
+      "reason": "当前仅支持图片输入。用户可上传文件但只能得到文件名，无法把文件内容纳入上下文。",
+      "next": "纳入下一轮 backlog：document-input（file→text 抽取 + token 预算）"
+    },
+    {
+      "id": "audio-input",
+      "label": "音频输入（语音转写）",
+      "status": "deferred",
+      "reason": "非文本 Agent 的核心路径；依赖 STT 服务或本地模型，当前无资源。",
+      "next": "待有 STT 端点后重新评估"
+    }
+  ]
+}

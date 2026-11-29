@@ -10,6 +10,19 @@
 
 ---
 
+## [2.38.0] — 2026-11-29 · 缺席检测与迭代闭环修复（MINOR）
+
+> 用户质疑「多模态缺失这么明显为何没发现、没自动改进」。根因不是疏忽，是三处机制性失明。本版修复机制，**不产生能力分数**（`verdict=not-proven`、L4=`not-achieved` 不变）。
+
+- **诊断（见 [`docs/CAPABILITY-GAP-DISCOVERY.md`](./docs/CAPABILITY-GAP-DISCOVERY.md)）**：①`verify` 只查硬编码的"已声明能力"，多模态没写进清单就永远查不出——24/24 全绿与能力缺失同时成立；②`journal`/`lessons` 账本停在 v2.17.0（11-10），v2.18–v2.37 约 20 版/18 天自我迭代闭环实际未运行；③审视框架固定为 bug-hunting，"不宣称能力领先"被误用成"不盘点能力完备性"的免责盾牌。
+- **第 25 道门禁 `capability:check`**：`data/capability-manifest.json` 登记 13 个应有能力维度（covered/gap/deferred），gap 必附 reason+next；`multimodal-input` 必须 covered 且 `normalizeImages` 实现仍在，防回归。5 个改坏必红用例。
+- **第 26 道门禁 `ledger:freshness`**：当前版本必须在 journal 与 lessons 两本账本都有非空记账，漏记即红——把"每次改进必记账"从约定升级为发布阻断。3 个改坏必红用例。
+- **四镜头审视协议**：正确性/治理/文档质量/**能力缺席**；写入 `docs/CAPABILITY-GAP-DISCOVERY.md` 与 bro2-self-iteration skill 红线 13–15，控制未来会话的检查行为。
+- **账本回填**：在 journal/lessons 诚实记录"v2.18–v2.37 闭环未运行"这一事实，不伪造历史流水。
+- **验证**：`npm test` 341/341（新增 8 用例）；两道新门禁改坏必红均实测；`project:status` 26/26。
+
+---
+
 ## [2.37.0] — 2026-11-28 · 多模态问答 + 白盒工作台在线发布（MINOR）
 
 > 用户要求「补齐多模态问答能力」并「把白盒化界面做成可直观体验与反馈的网站」。两项均完成，能力结论不变。

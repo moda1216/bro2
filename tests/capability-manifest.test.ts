@@ -1,0 +1,52 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const CHECK = join(ROOT, "examples", "capability-check.ts");
+const MANIFEST = join(ROOT, "data", "capability-manifest.json");
+const RUNNER = ["--experimental-strip-types", "--no-warnings", CHECK];
+const real = JSON.parse(readFileSync(MANIFEST, "utf8")) as { dimensions: Array<Record<string, unknown>> };
+
+function runWith(mutate: (j: typeof real) => void): { status: number | null; out: string } {
+  const dir = mkdtempSync(join(tmpdir(), "capa-"));
+  const copy = JSON.parse(JSON.stringify(real)) as typeof real;
+  mutate(copy);
+  const p = join(dir, "manifest.json");
+  writeFileSync(p, JSON.stringify(copy));
+  const r = spawnSync(process.execPath, RUNNER, { encoding: "utf8", env: { ...process.env, CAPABILITY_MANIFEST: p } });
+  return { status: r.status, out: (r.stdout ?? "") + (r.stderr ?? "") };
+}
+
+test("capability manifest: 真实清单通过缺席检测", () => {
+  const r = spawnSync(process.execPath, RUNNER, { encoding: "utf8" });
+  assert.equal(r.status, 0, (r.stdout ?? "") + (r.stderr ?? ""));
+});
+
+test("改坏必红：删除多模态维度 → 缺席检测失明被拦截", () => {
+  const r = runWith((j) => { j.dimensions = j.dimensions.filter((d) => d.id !== "multimodal-input"); });
+  assert.equal(r.status, 1);
+  assert.match(r.out, /缺少 multimodal-input/);
+});
+
+test("改坏必红：gap 无 reason → 缺口被静默遗漏被拦截", () => {
+  const r = runWith((j) => { const g = j.dimensions.find((d) => d.status === "gap"); if (g) delete g.reason; });
+  assert.equal(r.status, 1);
+  assert.match(r.out, /reason/);
+});
+
+test("改坏必红：covered 的 evidence 指向不存在文件被拦截", () => {
+  const r = runWith((j) => { const c = j.dimensions.find((d) => d.status === "covered"); if (c) c.evidence = ["no/such/file.ts"]; });
+  assert.equal(r.status, 1);
+  assert.match(r.out, /evidence 不存在/);
+});
+
+test("改坏必红：多模态降级为 gap → 防回归被拦截", () => {
+  const r = runWith((j) => { const m = j.dimensions.find((d) => d.id === "multimodal-input"); if (m) m.status = "gap"; });
+  assert.equal(r.status, 1);
+  assert.match(r.out, /应 covered/);
+});

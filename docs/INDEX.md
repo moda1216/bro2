@@ -32,6 +32,7 @@
 | [docs/MAF-FOUNDRY-DESIGN.md](./MAF-FOUNDRY-DESIGN.md) | **MAF 完整设计**：`MAF = Agent 生成与进化引擎 + 自动化编排平台 + 白盒观测与治理中心`；三层目标、冻结/可进化层、loop、fitness、安全红线、保留数据字段 | 想理解 MAF 的产品定位与设计约束 |
 | [docs/MAF-REAL-AGENT-AND-HARDENING.md](./MAF-REAL-AGENT-AND-HARDENING.md) | **MAF 真实 Agent Loop 与治理加固（v2.36.0）**：三个 P0 的修复（DSL 冒充 Agent / 回滚门禁 / 多实例 seq）、统计口径修正、诚实边界 | 想核对 MAF 从 DSL 到真跑 Agent 的转变与仍不成立的能力结论 |
 | [docs/DISTRIBUTED-ORCHESTRATION.md](./DISTRIBUTED-ORCHESTRATION.md) | **多实例分布式编排**：只增账本 + 原子锁 + 乐观并发 + fencing 的同主机多进程实现、验证证据与明确不宣称的边界（非跨机集群） | 想跑多实例 / 判断分布式靠谱到哪一层 |
+| [docs/CAPABILITY-GAP-DISCOVERY.md](./CAPABILITY-GAP-DISCOVERY.md) | **缺席检测（v2.38.0）**：为何"多模态缺失约 36 版无人发现"——三层根因（目标函数/冻结尺子维度/bug-hunting 审视）、两道新门禁（capability:check 应有能力盘点 + ledger:freshness 账本新鲜度）、四镜头审视协议 | 想理解检查机制的盲区、如何做能力完备性盘点 |
 | [docs/INDEX.md](./INDEX.md) | 本文件 | 找文档 |
 
 运行产物（非文档，但常被引用，均在 `data/`）：
@@ -98,7 +99,9 @@ npm run live:smoke             # live 全链路自检（仿真端点，明确非
 
 # 评测与验证
 npm test                       # 单元 + 端到端 + 故障注入（190 项）
-npm run verify                 # L0–L7 能力矩阵结构自检（23 项）
+npm run verify                 # L0–L7 能力矩阵结构自检（23 项，已声明能力）
+npm run capability:check       # 缺席检测：应有能力盘点（13 维，缺口须显式登记 reason+next）
+npm run ledger:freshness       # 账本新鲜度：当前版本必须在 journal/lessons 都有非空记账
 npm run eval                   # 确定性行为回归（19 任务 + 门禁）
 npm run bench:v2               # 分层任务评测（--layer l1|l2|all，判分复用唯一评测器）
 npm run fixture:check -- --run # fixture 快照校验（结构 / 体积 / 内容指纹 / 离线测试）
