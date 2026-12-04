@@ -34,7 +34,10 @@ test("改坏必红：删除多模态维度 → 缺席检测失明被拦截", () 
 });
 
 test("改坏必红：gap 无 reason → 缺口被静默遗漏被拦截", () => {
-  const r = runWith((j) => { const g = j.dimensions.find((d) => d.status === "gap"); if (g) delete g.reason; });
+  // 构造一个 gap 维度并去掉 reason，验证门禁对静默缺口的拦截（真实清单当前无 gap）
+  const r = runWith((j) => {
+    j.dimensions.push({ id: "test-gap", label: "测试缺口", status: "gap", next: "稍后处理" });
+  });
   assert.equal(r.status, 1);
   assert.match(r.out, /reason/);
 });
@@ -49,4 +52,28 @@ test("改坏必红：多模态降级为 gap → 防回归被拦截", () => {
   const r = runWith((j) => { const m = j.dimensions.find((d) => d.id === "multimodal-input"); if (m) m.status = "gap"; });
   assert.equal(r.status, 1);
   assert.match(r.out, /应 covered/);
+});
+
+test("改坏必红：covered 缺 readiness → 无法区分结构证据与实跑证据", () => {
+  const r = runWith((j) => { const c = j.dimensions.find((d) => d.id === "streaming"); if (c) delete c.readiness; });
+  assert.equal(r.status, 1);
+  assert.match(r.out, /readiness/);
+});
+
+test("改坏必红：structural 维度冒充 live-verified（无 liveEvidence）被拦截", () => {
+  const r = runWith((j) => { const m = j.dimensions.find((d) => d.id === "multimodal-input"); if (m) { m.readiness = "live-verified"; delete m.liveEvidence; } });
+  assert.equal(r.status, 1);
+  assert.match(r.out, /liveEvidence\.report/);
+});
+
+test("改坏必红：live 证据指向 Mock 报告（mode!=live）被拦截", () => {
+  const r = runWith((j) => { const t = j.dimensions.find((d) => d.id === "text-chat"); if (t) (t.liveEvidence as Record<string, unknown>).report = "data/eval-report.json"; });
+  assert.equal(r.status, 1);
+  assert.match(r.out, /mode!=live/);
+});
+
+test("改坏必红：live 报告 passed 低于 minOk 被拦截", () => {
+  const r = runWith((j) => { const t = j.dimensions.find((d) => d.id === "text-chat"); if (t) (t.liveEvidence as Record<string, unknown>).minOk = 999; });
+  assert.equal(r.status, 1);
+  assert.match(r.out, /minOk/);
 });

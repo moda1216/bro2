@@ -100,8 +100,9 @@ npm run live:smoke             # live 全链路自检（仿真端点，明确非
 # 评测与验证
 npm test                       # 单元 + 端到端 + 故障注入（190 项）
 npm run verify                 # L0–L7 能力矩阵结构自检（23 项，已声明能力）
-npm run capability:check       # 缺席检测：应有能力盘点（13 维，缺口须显式登记 reason+next）
+npm run capability:check       # 缺席检测：18 维盘点 + readiness 分层(structural/live-verified)，缺口显式登记
 npm run ledger:freshness       # 账本新鲜度：当前版本必须在 journal/lessons 都有非空记账
+npm run external:benchmark     # 外部基准可测性：有效样本(只数 ok) + error 归因可见
 npm run eval                   # 确定性行为回归（19 任务 + 门禁）
 npm run bench:v2               # 分层任务评测（--layer l1|l2|all，判分复用唯一评测器）
 npm run fixture:check -- --run # fixture 快照校验（结构 / 体积 / 内容指纹 / 离线测试）

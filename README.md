@@ -41,6 +41,7 @@ bro2 不是聊天机器人，也不是固定功能的助手。它把**模型、�
 | **可证伪的能力基准** | 5 级证据阶梯、7 变体 ablation、冻结评分面、外部证据校验；领先度结论如实标注而非自评。 |
 | **MAF 生成与进化平台** | 场景 → 垂直 Agent（Block 组合/拓扑/提示片段/工具白名单）；真实 Agent Loop 判分 + 配对 bootstrap + 冻结预算；原子发布、完整回滚、共享能力双门禁、只增审计。见 [MAF-FOUNDRY-DESIGN.md](./docs/MAF-FOUNDRY-DESIGN.md)。 |
 | **多模态问答** | 用户消息可带图片（粘贴/上传，≤4 张 / 单张 ≤5MB），随只增事件流落盘、可白盒回放；在 OpenAI 兼容边界转 `image_url` 交给模型。是否"看懂"取决于所接模型是否 vision-capable，不虚假宣称。 |
+| **文件输入** | 上传 TXT/CSV/MD/JSON 等文本文件（≤4 个 / ≤2MB），抽取为文本块并入上下文、随轨迹可回放；非文本/扫描件告警跳过、不伪造 OCR。 |
 | **多实例编排 + 全局白盒** | 只增账本 + 原子锁 + 乐观并发 + fencing 的同主机多进程 worker 池；SSE 全局事件流、全量历史时间线、跨实例运行态、REST + Web 工作台。见 [DISTRIBUTED-ORCHESTRATION.md](./docs/DISTRIBUTED-ORCHESTRATION.md)。 |
 
 ---
@@ -106,8 +107,9 @@ npm run cli -- run --task "计算 sum([12,18,25,31,14]) 并写入 notes.md" --pr
 | `npm run ship` | **改进即同步**：提交全部改动 + 推送 GitHub 远程 + 同步自检（复用仓库外 PAT 凭证） |
 | `npm run ship -- --rounds 8 "<msg>"` | 先推进 8 轮真实迭代，再提交并推送 |
 | `npm run push:check` | 只读检查本地是否已全部同步到远程，漏推即报错 |
-| `npm run capability:check` | 缺席检测：盘点**应有能力**是否遗漏（gap 须显式登记 reason+next），多模态防回归 |
+| `npm run capability:check` | 缺席检测：盘点**应有能力**是否遗漏（18 维 + readiness 分层区分"代码在"与"真跑通"），多模态防回归 |
 | `npm run ledger:freshness` | 账本新鲜度：当前版本必须在 journal/lessons 都有非空记账，防止自我迭代闭环被绕过 |
+| `npm run external:benchmark` | 外部基准可测性：有效样本(只数 ok) + error 归因可见，能力未测出变成可管理状态 |
 | `npm run meta` | meta RSI：改进改进机制自身 |
 | `npm run benchmark` | 能力基准：ablation + 证据阶梯 + 领先度声明 |
 | `npm run auto:next` | 读计划账本，给出下一个任务卡（含验收标准与命中的历史教训） |

@@ -90,3 +90,36 @@
   不等于"能力真的可用"——那需要 live 任务验证。清单是"不被静默遗忘"的护栏，不是能力证明。
 - 历史断更（v2.18–v2.37）无法补记成当时真实发生的迭代记录，只能在本次 journal 里
   诚实记录"这段闭环未运行"这一事实，不伪造历史流水。
+
+---
+
+## 5. 第二轮（v2.39.0）：把缺席检测再推进一层
+
+> 第一轮修了"能力有没有"，第二轮审视发现**尺子本身还有两层盲区**。这次不是用户指出，是用四镜头协议主动盘出来的。
+
+### 5.1 盲区三：covered 全绿 ≠ 端到端可用
+
+第一轮的 `capability:check` 只查 evidence 文件是否存在。盘下来 11 个 covered 里：多模态只做图片透传（能否看懂取决于模型）、线上默认 Mock provider——**结构证据冒充了实跑证据**。
+
+修复：manifest v2 给 covered 加 `readiness=structural|live-verified`。`live-verified` 必须指向 `mode=live` + `strict=true` 报告且 `passed>=minOk`，改标签或指 Mock 报告都会被门禁拦截。当前 18 维：live-verified=2 / structural=10 / gap=0 / deferred=5，门禁输出显式列出 structural 清单，让"代码在但未实跑" visible。
+
+### 5.2 盲区四：能力未测出被一句 not-achieved 掩盖了真因
+
+`tb21-full-results.jsonl` 359 行里 error=334（93%）。此前只说"25/267 功效不足"，没说清 334 个 error 是什么。归因后发现 **330 个 `prepare-fail`（任务镜像准备失败，发生在 bro2 执行前）、仅 4 个 `provider-error`**——"端点限流"的假设只对 4 条成立，真因在任务准备层。
+
+修复：新增 `external:benchmark` 门禁 + 数据驱动的 `tb21-error-attribution.json`，把"有效样本数"和"error 归因"变成可管理状态。归因报告必须与实测一致（防手写漂亮报告骗门禁）。**能力没测出仍如实写，但现在知道卡在哪一层。**
+
+### 5.3 主动补齐的缺席能力
+
+- `file-input`（原 gap）：文本/CSV/MD/data URL 抽取 + 预算，非文本告警不伪造，Web 上传按钮同步补齐。
+- `image-generation` / `web-search` / `browser-control` / `voice-output`：登记为 deferred + reason + next。**不必马上实现，但必须被看见**——这正是多模态当年缺的那一格。
+
+### 5.4 三层缺席检测（可复用结论）
+
+| 层 | 问的问题 | 机制 |
+|---|---|---|
+| 一层 | 能力**有没有** | manifest 维度盘点，gap 显式登记 |
+| 二层 | 能力是**真跑通**还是只是代码在 | readiness: structural / live-verified |
+| 三层 | **测量状态**本身是否被归因 | error 归因门禁，能力未测出可见化 |
+
+**诚实边界不变**：本轮不产生能力分数，`verdict=not-proven`、L4=`not-achieved`。

@@ -1,0 +1,44 @@
+{
+  "generatedAt": "2026-12-04T11:06:19.179950Z",
+  "generatedFrom": "data/bench/external/tb21-full-results.jsonl",
+  "statusCounts": {
+    "ok": 25,
+    "error": 334,
+    "total": 359
+  },
+  "okPassed": 5,
+  "okPassedRate": 0.2,
+  "errCounts": {
+    "prepare-fail": 330,
+    "provider-error": 4
+  },
+  "attribution": {
+    "prepare-fail": {
+      "count": 330,
+      "meaning": "任务镜像准备失败（docker pull/build/依赖解析），发生在 bro2 执行之前，与 harness/模型能力无关",
+      "action": "修镜像/换源/跳过无判别力任务"
+    },
+    "provider-error": {
+      "count": 4,
+      "meaning": "模型端点层错误（限流/下线/超时）",
+      "action": "换端点/退避，禁止当作能力结论"
+    }
+  },
+  "tasksWithOk": [
+    "adaptive-rejection-sampler",
+    "bn-fit-modify",
+    "break-filter-js-from-html",
+    "constraints-scheduling",
+    "modernize-scientific-stack",
+    "mteb-leaderboard",
+    "mteb-retrieve",
+    "sam-cell-seg",
+    "train-fasttext"
+  ],
+  "verdict": "not-proven — L4 not-achieved；有效样本 25 条（通过 5），远低于统计功效下限；error 334 已归因，不构成能力结论；不写 external-results.json",
+  "honesty": [
+    "只数 status=ok 为有效样本；error 一律不进分母",
+    "prepare-fail 发生在任务准备阶段，不是 bro2 执行失败",
+    "本归因只说明测量状态，不提升能力水位、不改 verdict"
+  ]
+}

@@ -17,6 +17,7 @@ const GATES: Gate[] = [
   { id: "verify", label: "能力矩阵结构自检（已声明能力）", cmd: "npm run verify", timeoutMs: 60_000, gate: true },
   { id: "capability", label: "缺席检测：应有能力盘点（含缺口显式登记）", cmd: "npm run capability:check", timeoutMs: 60_000, gate: true },
   { id: "ledgerfresh", label: "账本新鲜度：当前版本已记账 + 经验已沉淀", cmd: "npm run ledger:freshness", timeoutMs: 60_000, gate: true },
+  { id: "extbench", label: "外部基准可测性：有效样本 + error 归因可见", cmd: "npm run external:benchmark", timeoutMs: 60_000, gate: true },
   { id: "policy", label: "行为策略代码分支实证", cmd: "npm run policy:check", timeoutMs: 60_000, gate: true },
   { id: "rsi", label: "RSI 端到端 + 恶意候选注入", cmd: "npm run rsi:check", timeoutMs: 60_000, gate: true },
   { id: "contrast", label: "对比式改进 live 闭环（防 reward hacking）", cmd: "npm run contrast:live", timeoutMs: 60_000, gate: true },

@@ -15,9 +15,14 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // 仅测试用：允许注入临时 manifest 验证「改坏必红」；CI/正常运行不设此变量，走仓库内唯一清单
 const MANIFEST = process.env.CAPABILITY_MANIFEST ?? join(ROOT, "data", "capability-manifest.json");
 
+interface LiveEvidence {
+  report: string; minOk: number; minToolCalls?: number;
+}
 interface Dim {
   id: string; label: string; status: "covered" | "gap" | "deferred";
+  readiness?: "structural" | "live-verified";
   evidence?: string[]; reason?: string; next?: string; note?: string;
+  liveEvidence?: LiveEvidence;
 }
 const raw = JSON.parse(readFileSync(MANIFEST, "utf8")) as { version: number; dimensions: Dim[] };
 const failures: string[] = [];
@@ -36,8 +41,32 @@ for (const d of dims) {
   if (!d.label) fail(`${d.id}: label 缺失`);
   if (d.status === "covered") {
     covered++;
+    if (!d.readiness || !["structural", "live-verified"].includes(d.readiness)) fail(`${d.id}: covered 必须声明 readiness(structural|live-verified)`);
     if (!Array.isArray(d.evidence) || d.evidence.length === 0) fail(`${d.id}: covered 必须有 evidence`);
     else for (const p of d.evidence) if (!existsSync(join(ROOT, p))) fail(`${d.id}: evidence 不存在 ${p}`);
+    // live-verified 不能靠改标签获得：必须指向真实 live 报告，且 mode=live / strict=true / passed>=minOk
+    if (d.readiness === "live-verified") {
+      const le = d.liveEvidence;
+      if (!le || !le.report) fail(`${d.id}: live-verified 必须有 liveEvidence.report`);
+      else {
+        const rp = join(ROOT, le.report);
+        if (!existsSync(rp)) fail(`${d.id}: live 证据文件不存在 ${le.report}`);
+        else {
+          try {
+            const rep = JSON.parse(readFileSync(rp, "utf8")) as {
+              mode?: string; strict?: boolean; summary?: { passed?: number; avgToolCalls?: number };
+            };
+            if (rep.mode !== "live") fail(`${d.id}: ${le.report} mode!=live（Mock 报告不能冒充实跑证据）`);
+            if (rep.strict !== true) fail(`${d.id}: ${le.report} strict!=true（降级报告不能冒充实跑证据）`);
+            const passed = rep.summary?.passed ?? 0;
+            if (!Number.isFinite(le.minOk) || le.minOk < 1) fail(`${d.id}: liveEvidence.minOk 必须是 >=1 的数`);
+            else if (passed < le.minOk) fail(`${d.id}: live 报告 passed=${passed} < minOk=${le.minOk}`);
+            if (le.minToolCalls !== undefined && (rep.summary?.avgToolCalls ?? 0) < le.minToolCalls)
+              fail(`${d.id}: live 报告 avgToolCalls=${rep.summary?.avgToolCalls} < minToolCalls=${le.minToolCalls}`);
+          } catch { fail(`${d.id}: live 证据 JSON 不可解析 ${le.report}`); }
+        }
+      }
+    }
   } else if (d.status === "gap") {
     gaps++;
     if (!d.reason) fail(`${d.id}: gap 必须写 reason（缺口要被看见）`);
@@ -62,7 +91,11 @@ if (mm && mm.status === "covered") {
   if (!ev.includes("normalizeImages")) fail("multimodal-input: events.ts 缺 normalizeImages 实现");
 }
 
+const liveVerified = dims.filter((d) => d.status === "covered" && d.readiness === "live-verified").map((d) => d.id);
+const structural = dims.filter((d) => d.status === "covered" && d.readiness === "structural").map((d) => d.id);
 console.log(`缺席检测：${dims.length} 维度 | covered=${covered} gap=${gaps} deferred=${deferred}`);
+console.log(`ready 分层：live-verified=${liveVerified.length} [${liveVerified.join(", ")}]`);
+console.log(`           structural=${structural.length} [${structural.join(", ")}]（仅代码/文件存在，未端到端实跑）`);
 if (gaps) console.log(`已登记缺口：${dims.filter((d) => d.status === "gap").map((d) => d.id).join(", ")}（有 reason + next，非静默遗漏）`);
 if (failures.length) {
   for (const f of failures) console.log(`not ok - ${f}`);

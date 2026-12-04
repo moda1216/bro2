@@ -10,6 +10,18 @@
 
 ---
 
+## [2.39.0] — 2026-12-04 · 缺席检测第二轮：readiness 分层 + error 归因 + 文件输入（MINOR）
+
+> 用户认可四镜头盘点清单后要求"完成所有需要的改进"。本版把缺席检测从"查有没有"推进到"查是真跑通还是只是代码在"，并补齐 file-input。**不产生能力分数**（`verdict=not-proven`、L4=`not-achieved` 不变）。
+
+- **P0-2 readiness 分层**：`capability-manifest.json` v2，covered 维度必须声明 `readiness=structural|live-verified`。`live-verified` 不能靠改标签获得——必须指向 `mode=live` + `strict=true` 报告且 `passed>=minOk`（可选 `minToolCalls`），Mock 报告 / 降级报告 / passed 不足一律拦截。当前 18 维：live-verified=2（text-chat, tool-calling）、structural=10、gap=0、deferred=5。门禁输出显式列出 structural 维度，让"代码在但未实跑"可见。4 个改坏必红用例。
+- **P0-1 error 归因可见化**：新增第 27 道门禁 `external:benchmark` + `tb21-error-attribution.json`（数据驱动生成，非手写）。实算 `tb21-full-results.jsonl` 359 行：ok=25（通过 5）/ error=334。归因发现 **330 个 `prepare-fail`（任务镜像准备失败，发生在 bro2 执行前）**、仅 4 个 `provider-error`——此前"端点限流"假设只对 4 条成立。门禁校验归因报告 statusCounts/okPassed 与实测一致，禁止伪造；诚实边界保留 verdict=not-proven。4 个改坏必红用例。
+- **P1 file-input 补齐**：`extractFileText()` 支持内联 text / data URL（UTF-8 文本/CSV/MD/JSON/XML/JS），单文件≤2MB、总量≤200k 字符、≤4 个；非文本/PDF/二进制告警跳过、不伪造 OCR，理由经 SSE `warning` 事件可见。抽取文本拼入 message content 随只增 Trajectory 落盘可回放，不改事件协议。Web 新增 📄文件 上传按钮。8 个测试含 HTTP 级 SSE。manifest 从 gap 转 covered(structural)。
+- **缺席维度登记**：`image-generation` / `web-search` / `browser-control` / `voice-output` 登记为 deferred + reason + next，让缺席可追踪。
+- **验证**：`npm test` 360/360、`project:status` 41/41（新增 external:benchmark）；预算 16,723/16,750、源文件 90/90 未突破（新逻辑放 examples/ 不计预算）。
+
+---
+
 ## [2.38.0] — 2026-11-29 · 缺席检测与迭代闭环修复（MINOR）
 
 > 用户质疑「多模态缺失这么明显为何没发现、没自动改进」。根因不是疏忽，是三处机制性失明。本版修复机制，**不产生能力分数**（`verdict=not-proven`、L4=`not-achieved` 不变）。

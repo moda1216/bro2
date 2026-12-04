@@ -21,7 +21,7 @@
 | POST | `/api/plugins` | 热插拔插件 `{ "name": "tool-audit" }`（可逆副作用） |
 | POST | `/api/connectors/http` | 挂载 HTTP MCP 连接器 `{ "name", "url" }` |
 | POST | `/api/model` | 切换默认 provider `{ "name": "ollama" }` |
-| POST | `/api/chat` | **SSE 流式对话** `{ "sessionId"?, "text"?, "preset"?, "images"? }`；`images` 为 `{url,mimeType?,name?}[]`，url 支持 `data:image/*;base64` 或 http(s)，≤4 张 / 单张 ≤5MB，`text` 与 `images` 不可同时为空 |
+| POST | `/api/chat` | **SSE 流式对话** `{ "sessionId"?, "text"?, "preset"?, "images"?, "files"? }`；`images` 为 `{url,mimeType?,name?}[]`（data:image/*;base64 或 http(s)，≤4 张 / 单张 ≤5MB）；`files` 为 `{name,mimeType?,text?\|url?}[]`（内联 text 或 data URL，UTF-8 文本/CSV/MD/JSON，≤4 个 / 单文件≤2MB / 总 200k 字符），非文本/二进制不伪造内容，经 `warning` 事件告知跳过原因；`text`/`images`/`files` 不可同时为空 |
 | OPTIONS | `*` | 预检，204 |
 
 未知路由返回 `404 { "error": "未知路由: METHOD PATH" }`。
@@ -73,12 +73,15 @@
 | `session` | `{ sessionId }` | 连接建立（未传 sessionId 时自动建会话） |
 | `chunk` | `{ kind: "text"\|"tool_call"\|"done", text }` | 模型流式输出 |
 | `event` | 完整 `Event` 对象 | 任意内核事件（工具调用/结果、审批、Guard、压缩、修复、接地打回等） |
+| `warning` | `{ message }` | 文件输入非致命问题（非文本跳过 / 超预算截断），不阻断任务 |
 | `done` | `RunResult` | 任务结束 |
 | `error` | `{ error }` | 运行异常 |
 
 保活心跳每 15s 发 `: ping`。连接随 `done` / `error` 关闭，事件订阅自动 dispose。
 
 **多模态**：`message.user` 事件的 payload 在有图片时带 `images: ImagePart[]`，与文本一样落进只增 Trajectory，可经 `/api/trace` 回放。图片在 OpenAI 兼容适配器边界转成 `content: [{type:"text",...},{type:"image_url",image_url:{url}}]`，非 OpenAI 端点由各自适配器处理。`normalizeImages()` 校验 MIME（仅 image/*）、数量与大小，非法输入 400；token 估算对每张图固定计 768（低精度档量级），不按 base64 字符数计费。**诚实边界**：bro2 只负责透传图片，能否理解图像内容取决于所接模型是否 vision-capable，离线 Mock 不产生视觉能力结论。
+
+**文件输入**：`files` 经 `extractFileText()` 抽取为带文件名的文本块，拼入 `message.user.content`，随只增 Trajectory 落盘可回放（不改事件协议）。支持内联 `text` 与 `data:` URL（UTF-8 文本/CSV/MD/JSON/XML/JS），单文件≤2MB、总量≤200k 字符、≤4 个；超限截断或非文本/PDF/二进制跳过，理由经 `warning` SSE 事件可见，**不静默、不伪造 OCR 内容**。非法结构 400。**诚实边界**：这是文本抽取，不是文档理解；扫描件 PDF 需外部 OCR，bro2 不假装读懂。
 
 新增的可观测事件类型（策略层）：`tool.repair`、`grounding.reject`、`guard.advisory`；
 `context.compaction` 的 payload 额外带 `strategy` 与 `evidenceKept`。

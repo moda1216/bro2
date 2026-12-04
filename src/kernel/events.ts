@@ -88,6 +88,58 @@ export function normalizeImages(raw: unknown): ImagePart[] {
     return { url: u, ...(mimeType ? { mimeType } : {}), ...(name ? { name } : {}) };
   });
 }
+/**
+ * 文件输入：把用户上传的文件抽取为可进上下文的文本块。
+ * 支持 UTF-8 文本/CSV/Markdown 直读与 data URL（text/*、application/json、application/csv）；
+ * PDF 仅在 data URL 且声明可提取文本时给出提示，不伪造 OCR；二进制/扫描件明确拒绝。
+ * 抽取结果拼进 message.content，随只增 Trajectory 落盘可回放，不改事件协议。
+ */
+export interface FilePart { name: string; mimeType?: string; text?: string; url?: string }
+export const MAX_FILE_BYTES = 2 * 1024 * 1024;
+export const MAX_FILE_CHARS = 200_000; // 约 50k tokens 的保守上限，避免撑爆上下文
+export interface FileExtract { text: string; warnings: string[] }
+export function extractFileText(raw: unknown): FileExtract {
+  if (raw === undefined || raw === null) return { text: "", warnings: [] };
+  if (!Array.isArray(raw)) throw new Error("files 必须是数组");
+  if (raw.length > 4) throw new Error(`文件数量超过上限 4`);
+  const blocks: string[] = [];
+  const warnings: string[] = [];
+  let total = 0;
+  for (const item of raw) {
+    if (!item || typeof item !== "object") throw new Error("文件项格式非法");
+    const name = String((item as { name?: unknown }).name ?? "unnamed");
+    const mimeType = typeof (item as { mimeType?: unknown }).mimeType === "string" ? (item as { mimeType: string }).mimeType : "";
+    let content = "";
+    const inline = (item as { text?: unknown }).text;
+    if (typeof inline === "string") content = inline;
+    else {
+      const u = (item as { url?: unknown }).url;
+      if (typeof u !== "string") { warnings.push(`${name}: 无 text 也无 url，跳过`); continue; }
+      const m = /^data:([^;,]+)?(;base64)?,(.*)$/is.exec(u);
+      if (!m) { warnings.push(`${name}: 仅支持 data URL 或内联 text，跳过`); continue; }
+      const declared = m[1] ?? mimeType;
+      const payload = m[3] ?? "";
+      if (Buffer.byteLength(payload, "utf8") > MAX_FILE_BYTES) { warnings.push(`${name}: 超过 2MB 上限，跳过`); continue; }
+      if (m[2]) {
+        try { content = Buffer.from(payload, "base64").toString("utf8"); }
+        catch { warnings.push(`${name}: base64 解码失败，跳过`); continue; }
+      } else content = decodeURIComponent(payload);
+      if (!declared.startsWith("text/") && !/json|csv|markdown|xml|javascript/.test(declared)) {
+        warnings.push(`${name}: 非文本类型(${declared || "unknown"})，不伪造内容，跳过`);
+        continue;
+      }
+    }
+    if (Buffer.byteLength(content, "utf8") > MAX_FILE_BYTES) { warnings.push(`${name}: 内容超过 2MB，跳过`); continue; }
+    if (total + content.length > MAX_FILE_CHARS) {
+      content = content.slice(0, Math.max(0, MAX_FILE_CHARS - total));
+      warnings.push(`${name}: 超出总字符预算，已截断`);
+    }
+    total += content.length;
+    if (content) blocks.push(`--- 文件: ${name}${mimeType ? ` (${mimeType})` : ""} ---\n${content}\n--- 文件结束: ${name} ---`);
+  }
+  return { text: blocks.length ? blocks.join("\n\n") + "\n\n" : "", warnings };
+}
+
 export interface Message {
   role: Role;
   content: string;

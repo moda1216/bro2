@@ -4,7 +4,7 @@ import { readFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync
 import { randomUUID } from "node:crypto";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { EventType, normalizeImages } from "../kernel/events.ts";
+import { EventType, normalizeImages, extractFileText } from "../kernel/events.ts";
 import type { Event, ImagePart } from "../kernel/events.ts";
 import { mountConnector, HttpConnector } from "../tools/mcp.ts";
 import { policySnapshot } from "../runtime/policy.ts";
@@ -293,10 +293,18 @@ async function handle(os: AgentOS, req: IncomingMessage, res: ServerResponse): P
   if (path === "/api/chat" && method === "POST") {
     const b = await bodyJson(req);
     const text = String(b.text ?? "").trim();
-    if (!text && !Array.isArray(b.images)) { json(res, 400, { error: "text 与 images 不能同时为空" }); return; }
+    if (!text && !Array.isArray(b.images) && !Array.isArray(b.files)) { json(res, 400, { error: "text 与 images/files 不能同时为空" }); return; }
     let images: ImagePart[] = [];
     try { images = normalizeImages(b.images); }
     catch (err) { json(res, 400, { error: err instanceof Error ? err.message : String(err) }); return; }
+    let fileText = "";
+    const fileWarnings: string[] = [];
+    try {
+      const ex = extractFileText(b.files);
+      fileText = ex.text;
+      fileWarnings.push(...ex.warnings);
+    } catch (err) { json(res, 400, { error: err instanceof Error ? err.message : String(err) }); return; }
+    const prompt = fileText + text;
     let sessionId = String(b.sessionId ?? "");
     if (!sessionId || !os.getSession(sessionId)) {
       const s = os.createSession(String(b.preset ?? "standard"));
@@ -304,13 +312,14 @@ async function handle(os: AgentOS, req: IncomingMessage, res: ServerResponse): P
     }
     sseInit(res);
     sseSend(res, "session", { sessionId });
+    for (const w of fileWarnings) sseSend(res, "warning", { message: w }); // 非致命：跳过/截断要可见，不静默
     const dispose = os.runtime.bus.on("*", (e: Event) => {
       if (e.sessionId === sessionId) sseSend(res, "event", e);
     });
     const heartbeat = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 15000);
     activeRuns.add(sessionId);
     sseSend(res, "running", { sessionId, running: true });
-    os.run(sessionId, text, {
+    os.run(sessionId, prompt, {
       ...(images.length ? { images } : {}),
       onChunk: (c) => sseSend(res, "chunk", c),
     })

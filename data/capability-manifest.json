@@ -1,80 +1,103 @@
 {
-  "version": 1,
-  "note": "应有能力基线（capability baseline）。verify.ts 的 L0-L7 检查『已声明能力是否正确』；本清单检查『应有能力是否被遗漏』——缺席检测。每个维度必须有 status（covered/gap/deferred）与 evidence；gap/deferred 必须写 reason 与 next。新增/退役维度需在此登记并留 journal。",
+  "version": 2,
+  "note": "应有能力基线（capability baseline）。verify.ts 的 L0-L7 检查『已声明能力是否正确』；本清单检查『应有能力是否被遗漏』——缺席检测。readiness 区分 structural（代码/文件存在，仅结构证据）与 live-verified（有 mode=live 且 strict=true 的可复跑报告）；门禁只放行声明合法的 readiness，不因 structural 冒充端到端可用。每个维度必须有 status 与 evidence/reason；gap/deferred 必须写 reason 与 next。新增/退役/晋升维度需在此登记并留 journal。",
   "dimensions": [
     {
       "id": "text-chat",
       "label": "文本对话问答",
       "status": "covered",
-      "evidence": ["src/interfaces/api.ts", "tests/multimodal.test.ts"]
+      "readiness": "live-verified",
+      "evidence": ["src/interfaces/api.ts", "tests/multimodal.test.ts"],
+      "liveEvidence": { "report": "data/eval-live-report.json", "minOk": 1 },
+      "note": "kilo 端点 live 报告 7/10 passed（mode=live, strict=true）；线上默认 Mock 不影响此结构事实，真实能力取决于所接模型。"
     },
     {
       "id": "multimodal-input",
       "label": "多模态输入（图片）",
       "status": "covered",
+      "readiness": "structural",
       "evidence": ["src/kernel/events.ts", "src/models/openai-compat.ts", "tests/multimodal.test.ts"],
-      "note": "v2.37.0 补齐。此前 v2.1.0–v2.36.0 缺失约 36 个版本而未被任何门禁发现——本清单存在的直接原因。"
+      "note": "v2.37.0 补齐。此前 v2.1.0–v2.36.0 缺失约 36 个版本而未被任何门禁发现——本清单存在的直接原因。readiness=structural：只验收到图片透传，端到端 vision 理解需 vision-capable 模型 live 证据，暂不标 live-verified。"
     },
     {
       "id": "tool-calling",
       "label": "工具调用（原生 function calling）",
       "status": "covered",
-      "evidence": ["src/tools/registry.ts", "src/kernel/loop.ts"]
+      "readiness": "live-verified",
+      "evidence": ["src/tools/registry.ts", "src/kernel/loop.ts"],
+      "liveEvidence": { "report": "data/eval-live-report.json", "minOk": 1, "minToolCalls": 1 }
     },
     {
       "id": "streaming",
       "label": "流式输出（SSE）",
       "status": "covered",
+      "readiness": "structural",
       "evidence": ["src/interfaces/api.ts", "src/interfaces/web/index.html"]
     },
     {
       "id": "long-context",
       "label": "长上下文压缩与预算",
       "status": "covered",
+      "readiness": "structural",
       "evidence": ["src/context/budget.ts"]
     },
     {
       "id": "memory",
       "label": "跨会话记忆",
       "status": "covered",
+      "readiness": "structural",
       "evidence": ["src/memory/store.ts"]
     },
     {
       "id": "delegation",
       "label": "子 Agent 派生与编排",
       "status": "covered",
+      "readiness": "structural",
       "evidence": ["src/delegation/subagent.ts", "src/tools/builtins/orchestration.ts"]
     },
     {
       "id": "planning",
       "label": "任务规划状态机",
       "status": "covered",
+      "readiness": "structural",
       "evidence": ["src/cognition/plan.ts"]
     },
     {
       "id": "governance",
       "label": "治理：沙箱/守卫/脱敏/审批",
       "status": "covered",
+      "readiness": "structural",
       "evidence": ["src/governance/permissions.ts", "src/governance/audit.ts"]
     },
     {
       "id": "whitebox",
       "label": "白盒可观测（事件流/Web UI）",
       "status": "covered",
+      "readiness": "structural",
       "evidence": ["src/interfaces/web/index.html", "src/interfaces/api.ts"]
     },
     {
       "id": "self-evolution",
       "label": "自我改进闭环（RSI/账本）",
       "status": "covered",
+      "readiness": "structural",
       "evidence": ["src/rsi", "data/plan/journal.jsonl"]
     },
     {
+      "id": "external-benchmark",
+      "label": "外部公开基准可测性（有效样本 + error 归因）",
+      "status": "covered",
+      "readiness": "structural",
+      "evidence": ["data/bench/external/tb21-full-results.jsonl", "data/bench/external/tb21-error-attribution.json"],
+      "note": "覆盖的是『测量状态可见』而非『能力通过』：359 行里 status=ok 仅 25、error 334，已做 error 归因分层。verdict 仍 not-proven。门槛见 examples/external-benchmark-check.ts。"
+    },
+    {
       "id": "file-input",
-      "label": "文件/附件输入（PDF/CSV/文档）",
-      "status": "gap",
-      "reason": "当前仅支持图片输入。用户可上传文件但只能得到文件名，无法把文件内容纳入上下文。",
-      "next": "纳入下一轮 backlog：document-input（file→text 抽取 + token 预算）"
+      "label": "文件/附件输入（文本/CSV/Markdown/PDF提示）",
+      "status": "covered",
+      "readiness": "structural",
+      "evidence": ["src/kernel/events.ts", "src/interfaces/api.ts", "tests/file-input.test.ts"],
+      "note": "v2.39.0 补齐：UTF-8 文本/CSV/Markdown/data URL 抽取为文本块 + 2MB/200k 字符预算；非文本/二进制（PDF 扫描件）明确告警跳过，不伪造内容。readiness=structural：HTTP 级 SSE 测试通过，但抽取文本进入真实模型上下文的端到端效果未单独 live 验证。"
     },
     {
       "id": "audio-input",
@@ -82,6 +105,34 @@
       "status": "deferred",
       "reason": "非文本 Agent 的核心路径；依赖 STT 服务或本地模型，当前无资源。",
       "next": "待有 STT 端点后重新评估"
+    },
+    {
+      "id": "image-generation",
+      "label": "图片生成（文生图/图生图输出）",
+      "status": "deferred",
+      "reason": "当前仅多模态输入，无图像生成工具或端点；属输出模态，非输入路径的必须项。",
+      "next": "如有图像生成端点（如免 Key 文生图）再登记，先做缺席可见"
+    },
+    {
+      "id": "web-search",
+      "label": "联网搜索（实时信息检索）",
+      "status": "deferred",
+      "reason": "内置 http_get 工具可取指定 URL，但没有搜索引擎式的查询-检索-引用链路；无稳定免 Key 搜索端点。",
+      "next": "评估 SearxNG 公共实例或免 Key 搜索 API 后登记"
+    },
+    {
+      "id": "browser-control",
+      "label": "浏览器控制（computer-use）",
+      "status": "deferred",
+      "reason": "无 Playwright/CDP 驱动集成；沙箱为应用层路径白名单，非 OS 级。OSWorld 类任务需要先补隔离与真实浏览器运行时。",
+      "next": "真机 runbook 已备流程，待有 GPU/大内存环境再评"
+    },
+    {
+      "id": "voice-output",
+      "label": "语音输出（TTS）",
+      "status": "deferred",
+      "reason": "无 TTS 端点集成；src 中 TTS 提及仅为文本到语音的概念标注，非可用实现。",
+      "next": "与 audio-input 一并评估"
     }
   ]
 }
