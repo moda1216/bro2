@@ -10,6 +10,14 @@
 
 ---
 
+## [2.40.0] — 2026-12-10 · WorkBuddy 工作台复刻 + 产物账本反向改进（MINOR）
+
+- **WorkBuddy 风格 Web 前端**：顶部场景胶囊（日常办公/代码开发/设计创意）、侧边栏搜索/状态筛选/按 preset 分组、任务标题栏、右侧结果区「概览/产物」Tab，完整对齐 WorkBuddy 四区工作界面；保留 bro2 独有的事件流/MAF/重建白盒视图，不为复刻丢能力。
+- **反向改进 harness — 产物账本**：新增 `projectArtifacts()`（`src/kernel/trajectory.ts`），从只增事件流配对写类 `tool.call.path` 与 `ok` 的 `tool.result`，投影出「成功写入的文件」清单（真实内容预览 + MIME + 大小 + 缺失标记），**无第二状态源**；新增 `GET /api/artifacts?session=` 只读端点。前端结果区的数据来自内核事实源，不是画皮。
+- **缺席检测纳入新维度**：capability manifest 新增 `artifact-delivery`（covered/structural），`capability:check` 19 维通过。
+- **预算零越界**：为容纳新增内核能力，删除未使用的 `Trajectory.search()`/`sizeBytes` 并压缩注释腾行；源文件 90/90、行数 16,748/16,750，未上调任何阈值。
+- **诚实边界**：场景→preset 是交互映射，不宣称 bro2 具备生图等未实现能力；产物 = 工具报告成功写入，不等于内容质量合格；`verdict=not-proven`、L4=`not-achieved` 不变，本轮不产生能力分数。
+
 ## [2.39.0] — 2026-12-04 · 缺席检测第二轮：readiness 分层 + error 归因 + 文件输入（MINOR）
 
 > 用户认可四镜头盘点清单后要求"完成所有需要的改进"。本版把缺席检测从"查有没有"推进到"查是真跑通还是只是代码在"，并补齐 file-input。**不产生能力分数**（`verdict=not-proven`、L4=`not-achieved` 不变）。

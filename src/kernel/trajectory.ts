@@ -1,13 +1,8 @@
-/**
- * L0 内核 · Trajectory（只增不改会话日志）
- *
- * 工业级要求：单次 writeSync 追加一行 + fsyncSync 落盘，崩溃后最多丢失
- * 最后一条未完成写入；读取时容忍残缺末行；支持回放 / 恢复 / 分叉 / 检索。
- */
+/** L0 内核 · Trajectory（只增不改会话日志）：单行原子追加 + fsync；容忍残缺末行；支持回放/恢复/分叉。 */
 import { openSync, writeSync, fsyncSync, closeSync, readFileSync, existsSync, mkdirSync, writeFileSync, renameSync, statSync } from "node:fs";
-import { dirname } from "node:path";
-import type { Event, EventDraft, EventType, Message, Usage } from "./events.ts";
-import { eventsToMessages } from "./events.ts";
+import { basename, dirname, extname, join } from "node:path";
+import { EventType, eventsToMessages } from "./events.ts";
+import type { Event, EventDraft, Message, ToolCall, ToolResult, Usage } from "./events.ts";
 
 export interface TrajectoryStats {
   events: number;
@@ -50,7 +45,7 @@ export class Trajectory {
     return event;
   }
 
-  /** 读取全部合法事件；残缺的最后一行会被跳过（崩溃恢复）。 */
+  /** 读取合法事件，跳过残缺末行（崩溃恢复）。 */
   private readRaw(): Event[] {
     if (!existsSync(this.path)) return [];
     const buf = readFileSync(this.path, "utf8");
@@ -77,13 +72,6 @@ export class Trajectory {
 
   ofType(type: EventType): Event[] {
     return this.events().filter((e) => e.type === type);
-  }
-
-  search(keyword: string, limit = 20): Event[] {
-    const k = keyword.toLowerCase();
-    return this.events()
-      .filter((e) => JSON.stringify(e.payload).toLowerCase().includes(k))
-      .slice(-limit);
   }
 
   /** 分叉：复制日志前缀到新文件，返回新 Trajectory。原会话不受影响。 */
@@ -125,10 +113,6 @@ export class Trajectory {
     };
   }
 
-  get sizeBytes(): number {
-    return existsSync(this.path) ? statSync(this.path).size : 0;
-  }
-
   get lastSeq(): number {
     return this.seq;
   }
@@ -156,5 +140,43 @@ export function truncate(text: string, maxChars: number): { text: string; trunca
     text: `${text.slice(0, maxChars)}\n…[已截断 ${text.length - maxChars} 字符]`,
     truncated: true,
   };
+}
+
+/** 产物：从只增事件流投影出的"成功写入的文件"，是 Trajectory 的派生视图，不是第二套状态源。 */
+export interface Artifact {
+  path: string; name: string; ext: string; sizeBytes: number;
+  mime: string; turn: number; seq: number; preview: string | null; missing: boolean;
+}
+const WRITE_TOOLS = new Set(["file_write", "file_edit", "apply_patch"]);
+const MIME: Record<string, string> = {
+  ".md": "text/markdown", ".txt": "text/plain", ".csv": "text/csv", ".json": "application/json",
+  ".html": "text/html", ".ts": "text/typescript", ".js": "text/javascript", ".py": "text/x-python",
+  ".xml": "application/xml", ".yaml": "text/yaml", ".yml": "text/yaml",
+};
+/** 产物账本：配对 write 类 tool.call 路径与 ok 的 tool.result；读失败标 missing 不伪造；完全由事件+文件推导，无第二状态源。 */
+export function projectArtifacts(events: readonly Event[], workspace: string, maxPreview = 4000): Artifact[] {
+  const written = new Map<string, { path: string; turn: number }>();
+  for (const e of events) {
+    if (e.type !== EventType.ToolCall) continue;
+    for (const c of (e.payload.calls as ToolCall[] | undefined) ?? []) {
+      const p = c.arguments?.path;
+      if (WRITE_TOOLS.has(c.name) && typeof p === "string" && p) written.set(c.id, { path: p, turn: e.turn });
+    }
+  }
+  const out: Artifact[] = [];
+  for (const e of events) {
+    if (e.type !== EventType.ToolResult) continue;
+    const r = e.payload.result as ToolResult | undefined;
+    const call = r && written.get(r.callId);
+    if (!r?.ok || !call) continue;
+    const abs = join(workspace, call.path);
+    let sizeBytes = 0, preview: string | null = null, missing = false;
+    try {
+      const st = statSync(abs); sizeBytes = st.size;
+      if (st.size <= 512 * 1024 && /^(text\/|application\/(json|xml))/.test(MIME[extname(call.path)] ?? "")) preview = readFileSync(abs, "utf8").slice(0, maxPreview);
+    } catch { missing = true; }
+    out.push({ path: call.path, name: basename(call.path), ext: extname(call.path), sizeBytes, mime: MIME[extname(call.path)] ?? "application/octet-stream", turn: call.turn, seq: e.seq, preview, missing });
+  }
+  return out;
 }
 

@@ -68,11 +68,11 @@ export interface ToolResult {
   truncated?: boolean;
 }
 
-/** 多模态输入：data URL（data:image/png;base64,...）或 http(s) URL。content 仍是纯文本，图片走独立字段，不破坏只增事件流。 */
+/** 多模态输入：data URL 或 http(s) URL；content 纯文本，图片走独立字段，不破坏只增事件流。 */
 export interface ImagePart { url: string; mimeType?: string; name?: string }
 export const MAX_IMAGES = 4;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-/** 多模态载荷校验：拒绝非图片 MIME、超量、超大、非 data/http URL，防止借图片通道注入任意内容。 */
+/** 载荷校验：拒绝非图片 MIME/超量/超大/非 data-http URL，防注入。 */
 export function normalizeImages(raw: unknown): ImagePart[] {
   if (raw === undefined || raw === null) return [];
   if (!Array.isArray(raw)) throw new Error("images 必须是数组");
@@ -88,15 +88,10 @@ export function normalizeImages(raw: unknown): ImagePart[] {
     return { url: u, ...(mimeType ? { mimeType } : {}), ...(name ? { name } : {}) };
   });
 }
-/**
- * 文件输入：把用户上传的文件抽取为可进上下文的文本块。
- * 支持 UTF-8 文本/CSV/Markdown 直读与 data URL（text/*、application/json、application/csv）；
- * PDF 仅在 data URL 且声明可提取文本时给出提示，不伪造 OCR；二进制/扫描件明确拒绝。
- * 抽取结果拼进 message.content，随只增 Trajectory 落盘可回放，不改事件协议。
- */
+/** 文件输入：UTF-8 文本/CSV/MD 与 data URL 直读；二进制/PDF 不伪造 OCR；抽取进 content 随 Trajectory 落盘。 */
 export interface FilePart { name: string; mimeType?: string; text?: string; url?: string }
 export const MAX_FILE_BYTES = 2 * 1024 * 1024;
-export const MAX_FILE_CHARS = 200_000; // 约 50k tokens 的保守上限，避免撑爆上下文
+export const MAX_FILE_CHARS = 200_000; // 约 50k tokens 保守上限
 export interface FileExtract { text: string; warnings: string[] }
 export function extractFileText(raw: unknown): FileExtract {
   if (raw === undefined || raw === null) return { text: "", warnings: [] };

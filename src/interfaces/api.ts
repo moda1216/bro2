@@ -6,6 +6,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EventType, normalizeImages, extractFileText } from "../kernel/events.ts";
 import type { Event, ImagePart } from "../kernel/events.ts";
+import { projectArtifacts } from "../kernel/trajectory.ts";
 import { mountConnector, HttpConnector } from "../tools/mcp.ts";
 import { policySnapshot } from "../runtime/policy.ts";
 import { loadMetaState } from "../rsi/shadow.ts";
@@ -186,6 +187,13 @@ async function handle(os: AgentOS, req: IncomingMessage, res: ServerResponse): P
     const all = s.trajectory.events();
     const limit = Number(url.searchParams.get("limit") ?? 300);
     json(res, 200, { sessionId: id, total: all.length, events: all.slice(-limit), stats: s.trajectory.stats() });
+    return;
+  }
+  if (path === "/api/artifacts" && method === "GET") {
+    const id = url.searchParams.get("session") ?? "";
+    const s = os.getSession(id);
+    if (!s) { json(res, 404, { error: "会话不存在" }); return; }
+    json(res, 200, { sessionId: id, artifacts: projectArtifacts(s.trajectory.events(), os.permissions.root) });
     return;
   }
   if (path === "/api/metrics" && method === "GET") {
