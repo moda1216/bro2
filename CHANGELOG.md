@@ -10,6 +10,14 @@
 
 ---
 
+## [2.40.2] — 2026-12-11 · 双界面并存：WorkBuddy 复刻 + 经典白盒快照（MINOR）
+
+- **发布诉求**：用户要在线体验 WorkBuddy 新界面，同时保留老白盒界面不删。发布机制同一沙箱只有一个链接（appName=md5(runtimeId)），重复发布覆盖——无法用两个独立链接。方案改为**一个站点内两界面并存 + 互相切换**。
+- **实现**：从 git `8e1f3ed`（v2.37.0）恢复老白盒界面为 `src/interfaces/web/classic.html`（723 行，纯内联可独立运行）；`/` 服务新 WorkBuddy 界面、`/classic.html` 服务老界面（`api.ts` 静态路由扩展一行）；两界面各加左下角浮动切换按钮，自动透传 `?token=` 保持鉴权。
+- **数据同源**：两界面共享同一后端 API 与只增账本，切换不丢会话/trace；切换器纯前端，不新增 src 源文件、不计预算。
+- **验证**：`npm test` 366/366、`project:status` 41/41、预算 16,748/16,750；浏览器实测两界面渲染正常、互相切换成功、token 透传。
+- **诚实边界**：老界面是 v2.37.0 的冻结快照（保留作对照），新界面是 WorkBuddy 交互复刻，二者都不产生能力分数；`verdict=not-proven`、L4=`not-achieved` 不变。
+
 ## [2.40.1] — 2026-12-11 · 修复 CI 悬空证据门禁（PATCH）
 
 - **问题**：v2.40.0 的 CI run `48722994285` 失败——`capability:check` 判 `tool-calling` / `text-chat` 两个 `live-verified` 维度指向 `data/eval-live-report.json`，但该文件被 `.gitignore` 排除、从未入库。本地有文件全绿，CI 干净 checkout 缺失即红，连带 2 个单测失败（39/41 门禁）。

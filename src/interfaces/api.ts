@@ -110,8 +110,8 @@ async function handle(os: AgentOS, req: IncomingMessage, res: ServerResponse): P
   if (method === "OPTIONS") { json(res, 204, {}); return; }
   if (path.startsWith("/api/") && !authorized(req, url)) { json(res, 401, { error: "需要访问令牌：Bearer <token> 或 ?token=<token>" }); return; }
 
-  if (path === "/" || path === "/index.html") {
-    const p = join(WEB_DIR, "index.html");
+  if (path === "/" || path === "/index.html" || path === "/classic.html") {
+    const p = join(WEB_DIR, path === "/classic.html" ? "classic.html" : "index.html");
     if (!existsSync(p)) { json(res, 404, { error: "Web UI 文件缺失" }); return; }
     const html = readFileSync(p, "utf8");
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });

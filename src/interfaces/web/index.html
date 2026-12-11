@@ -168,9 +168,13 @@ pre.code{background:var(--code);border-radius:7px;padding:10px;font-size:10.5px;
 .user-chip{font-size:10px;color:var(--muted);padding:8px 12px;border-top:1px solid var(--border);display:flex;align-items:center;gap:7px}
 .user-chip .av{width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:750;font-size:10px}
 @media(max-width:1180px){.scenes{display:none}}
+.switch-ui{position:fixed;bottom:16px;left:16px;z-index:9999;background:var(--panel-2);border:1px solid var(--border);border-radius:20px;padding:7px 13px;font-size:11px;color:var(--muted);cursor:pointer;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.switch-ui:hover{color:var(--text);border-color:var(--accent)}
 </style>
 </head>
 <body>
+<a class="switch-ui" id="switchToClassic" href="/classic.html" title="切换到 bro2 原白盒工作台">◀ 经典白盒界面</a>
+<script>(function(){var a=document.getElementById('switchToClassic');var t=new URLSearchParams(location.search).get('token');if(t)a.href+=(a.href.indexOf('?')<0?'?':'&')+'token='+encodeURIComponent(t);})();</script>
 <div class="app">
   <header>
     <div class="brand">Work<span>Buddy</span> <small style="font-size:9px;font-weight:500;color:var(--muted)">· bro2 复刻</small></div>
