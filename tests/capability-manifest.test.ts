@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,10 +49,18 @@ test("改坏必红：covered 的 evidence 指向不存在文件被拦截", () =>
 });
 
 test("改坏必红：evidence 本地存在但未入库（CI 会缺失）被拦截", () => {
-  // data/sessions 被 .gitignore 排除：本地存在但 git ls-files 查不到，正是本次 CI failure 的形态
-  const r = runWith((j) => { const c = j.dimensions.find((d) => d.status === "covered"); if (c) c.evidence = ["data/sessions"]; });
-  assert.equal(r.status, 1);
-  assert.match(r.out, /未入库/);
+  // 测试自建被 gitignore 的临时文件：本地/CI 都稳定复现「存在但未跟踪」形态，不依赖运行时目录是否预先存在
+  const rel = "data/sessions/__capa_untracked_probe__.txt";
+  const abs = join(ROOT, rel);
+  mkdirSync(dirname(abs), { recursive: true });
+  writeFileSync(abs, "probe");
+  try {
+    const r = runWith((j) => { const c = j.dimensions.find((d) => d.status === "covered"); if (c) c.evidence = [rel]; });
+    assert.equal(r.status, 1);
+    assert.match(r.out, /未入库/);
+  } finally {
+    if (existsSync(abs)) rmSync(abs);
+  }
 });
 
 test("改坏必红：多模态降级为 gap → 防回归被拦截", () => {
