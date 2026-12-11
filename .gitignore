@@ -12,7 +12,7 @@ data/sessions/
 data/system.jsonl
 data/evolve/journal.jsonl
 data/truth-baseline.json
-data/eval-live-report.json
+# eval-live-report.json 是 capability:check 的 live-verified 证据，必须入库（否则 CI 干净 checkout 缺失导致门禁红）
 data/workspace/
 data/local-llm-stats.json
 data/memory/long-term.json

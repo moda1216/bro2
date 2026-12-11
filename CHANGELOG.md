@@ -10,6 +10,15 @@
 
 ---
 
+## [2.40.1] — 2026-12-11 · 修复 CI 悬空证据门禁（PATCH）
+
+- **问题**：v2.40.0 的 CI run `48722994285` 失败——`capability:check` 判 `tool-calling` / `text-chat` 两个 `live-verified` 维度指向 `data/eval-live-report.json`，但该文件被 `.gitignore` 排除、从未入库。本地有文件全绿，CI 干净 checkout 缺失即红，连带 2 个单测失败（39/41 门禁）。
+- **根因**：v2.39.0 引入 readiness 分层时把本地易失评测产物设为门禁证据，未同步解除 gitignore——这是「本地状态污染门禁」的新盲区，与多模态遗漏同构（本地绿 ≠ CI 绿）。
+- **修复一**：解除 `.gitignore` 排除，把真实 live 报告（`mode=live` / `strict=true` / `passed=7`，无敏感信息）入库，作为 live-verified 的可复现证据。同步修正 `docs/BENCH-v2.md` 的过时说明。
+- **修复二（防复发）**：`capability:check` 新增「证据必须已入库」自证校验——所有 evidence 与 liveEvidence.report 必须通过 `git ls-files --error-unmatch`，本地有但未跟踪的证据当场红，不等 CI 才发现。新增改坏必红用例（用被 gitignore 的 `data/sessions` 验证）。
+- **验证**：`npm test` 366/366、`project:status` 41/41、capability:check 19 维（live-verified=2）、预算未越界。
+- **诚实边界**：本轮是门禁基础设施修复，不产生能力分数；`verdict=not-proven`、L4=`not-achieved` 不变。
+
 ## [2.40.0] — 2026-12-10 · WorkBuddy 工作台复刻 + 产物账本反向改进（MINOR）
 
 - **WorkBuddy 风格 Web 前端**：顶部场景胶囊（日常办公/代码开发/设计创意）、侧边栏搜索/状态筛选/按 preset 分组、任务标题栏、右侧结果区「概览/产物」Tab，完整对齐 WorkBuddy 四区工作界面；保留 bro2 独有的事件流/MAF/重建白盒视图，不为复刻丢能力。

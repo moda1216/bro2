@@ -10,8 +10,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// 证据必须是已入库文件：本地有但被 gitignore 的证据，CI 干净 checkout 必然缺失 → 门禁在本地绿、CI 红。
+// 这道自证校验让「悬空证据」在本地当场暴露，不等 CI 才发现（本次 CI failure 的直接起因）。
+const tracked = (p: string): boolean =>
+  spawnSync("git", ["ls-files", "--error-unmatch", p], { cwd: ROOT, stdio: "ignore" }).status === 0;
 // 仅测试用：允许注入临时 manifest 验证「改坏必红」；CI/正常运行不设此变量，走仓库内唯一清单
 const MANIFEST = process.env.CAPABILITY_MANIFEST ?? join(ROOT, "data", "capability-manifest.json");
 
@@ -43,7 +48,10 @@ for (const d of dims) {
     covered++;
     if (!d.readiness || !["structural", "live-verified"].includes(d.readiness)) fail(`${d.id}: covered 必须声明 readiness(structural|live-verified)`);
     if (!Array.isArray(d.evidence) || d.evidence.length === 0) fail(`${d.id}: covered 必须有 evidence`);
-    else for (const p of d.evidence) if (!existsSync(join(ROOT, p))) fail(`${d.id}: evidence 不存在 ${p}`);
+    else for (const p of d.evidence) {
+      if (!existsSync(join(ROOT, p))) fail(`${d.id}: evidence 不存在 ${p}`);
+      else if (!tracked(p)) fail(`${d.id}: evidence 未入库（本地有但 CI 干净 checkout 会缺失）${p}`);
+    }
     // live-verified 不能靠改标签获得：必须指向真实 live 报告，且 mode=live / strict=true / passed>=minOk
     if (d.readiness === "live-verified") {
       const le = d.liveEvidence;
@@ -51,6 +59,7 @@ for (const d of dims) {
       else {
         const rp = join(ROOT, le.report);
         if (!existsSync(rp)) fail(`${d.id}: live 证据文件不存在 ${le.report}`);
+        else if (!tracked(le.report)) fail(`${d.id}: live 证据未入库（CI 干净 checkout 会缺失）${le.report}`);
         else {
           try {
             const rep = JSON.parse(readFileSync(rp, "utf8")) as {

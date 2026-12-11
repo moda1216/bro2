@@ -48,6 +48,13 @@ test("改坏必红：covered 的 evidence 指向不存在文件被拦截", () =>
   assert.match(r.out, /evidence 不存在/);
 });
 
+test("改坏必红：evidence 本地存在但未入库（CI 会缺失）被拦截", () => {
+  // data/sessions 被 .gitignore 排除：本地存在但 git ls-files 查不到，正是本次 CI failure 的形态
+  const r = runWith((j) => { const c = j.dimensions.find((d) => d.status === "covered"); if (c) c.evidence = ["data/sessions"]; });
+  assert.equal(r.status, 1);
+  assert.match(r.out, /未入库/);
+});
+
 test("改坏必红：多模态降级为 gap → 防回归被拦截", () => {
   const r = runWith((j) => { const m = j.dimensions.find((d) => d.id === "multimodal-input"); if (m) m.status = "gap"; });
   assert.equal(r.status, 1);
