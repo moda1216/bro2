@@ -2,9 +2,6 @@ import type { FailureKind } from "./types.ts";
 import type { EvalRunMetrics } from "../observability/eval.ts";
 import { ExperienceBank, failureSignature } from "./experience.ts";
 import { VelocityLedger } from "./velocity.ts";
-
-// ============================================================= 核心类型
-
 /** 一次任务运行的可观测行为摘要。可由真实轨迹或评测报告归一化得到。 */
 export interface RunSummary {
   steps: number;
@@ -130,8 +127,6 @@ export function proposeProbeCompose(baseline: RunSummary, candidates: ProbeCandi
   }
   return { accepted, rejected, evidence };
 }
-
-// ============================================================= live 适配器
 
 /** 把评测运行指标归一化为行为摘要（开放世界：默认无真值标签）。 */
 export function toRunSummary(m: EvalRunMetrics, answerMatches = false): RunSummary {
@@ -273,8 +268,6 @@ export function baselineFromRuns(runs: EvalRunMetrics[], answerMatches = false):
     };
   }, empty);
 }
-
-// ============================================================= 复利闭环
 
 /** 经验命中时仍保留的探索候选数，避免经验库过早收敛。 */
 export const EXPLORE_SLOTS = 1;

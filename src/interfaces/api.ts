@@ -6,7 +6,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EventType, normalizeImages, extractFileText } from "../kernel/events.ts";
 import type { Event, ImagePart } from "../kernel/events.ts";
-import { projectArtifacts } from "../kernel/trajectory.ts";
+import { projectArtifacts, mimeOf } from "../kernel/trajectory.ts";
 import { mountConnector, HttpConnector } from "../tools/mcp.ts";
 import { policySnapshot } from "../runtime/policy.ts";
 import { loadMetaState } from "../rsi/shadow.ts";
@@ -194,6 +194,18 @@ async function handle(os: AgentOS, req: IncomingMessage, res: ServerResponse): P
     const s = os.getSession(id);
     if (!s) { json(res, 404, { error: "会话不存在" }); return; }
     json(res, 200, { sessionId: id, artifacts: projectArtifacts(s.trajectory.events(), os.permissions.root) });
+    return;
+  }
+  // 产物内容：前端视频/图片预览复用同一投影路径，路径越界由权限层硬拦截。
+  if (path === "/api/artifacts/content" && method === "GET") {
+    if (!os.getSession(url.searchParams.get("session") ?? "")) { json(res, 404, { error: "会话不存在" }); return; }
+    const v = os.permissions.validatePath(url.searchParams.get("path") ?? "");
+    if (!v.ok) { json(res, 403, { error: v.reason }); return; }
+    try {
+      const buf = readFileSync(v.resolved);
+      res.writeHead(200, { "content-type": mimeOf(v.resolved), "content-length": buf.length, "cache-control": "no-store" });
+      res.end(buf);
+    } catch { json(res, 404, { error: "产物文件不存在" }); }
     return;
   }
   if (path === "/api/metrics" && method === "GET") {

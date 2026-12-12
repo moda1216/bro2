@@ -1,14 +1,4 @@
-/**
- * L7 可观测性 · 评测判分与故障配置
- * ----------------------------------------------------------
- * 从 eval.ts 拆出的原因只有一个：**单文件不得超过 700 行**（预算门禁）。
- * 职责边界不变：这里只做「从轨迹抽指标 + 按任务判分 + 构造故障配置 + 对照判定 +
- * 晋升判定」，执行编排与报告聚合仍由 eval.ts / bench-v2.ts 负责，避免第二套口径。
- * v2.9.0：故障恢复的确定性对照判定（judgeContrast）并入本模块——它属于「判分」，
- * 与 grade 同口径；独立成文件会把源文件数顶破预算（少而精：合并优先于新增）。
- * v2.11.0：三段晋升判据（judgePromotion）同样并入——判定的是「编辑能否晋升」，
- * 与判分同属纯判定层；零新增源文件（源文件数 90/90 已满）。
- */
+/** 判分纯层：轨迹抽指标 + 任务判分 + 故障配置 + 对照/晋升判定；不新增源文件（90/90 已满）。 */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { EventType } from "../kernel/events.ts";
@@ -17,7 +7,6 @@ import type { RunResult } from "../kernel/loop.ts";
 import type { RuntimeConfig } from "../kernel/runtime.ts";
 import { ApprovalDecision } from "../governance/approval.ts";
 import type { EvalRunMetrics, EvalTask } from "./eval.ts";
-
 
 export interface Extracted {
   toolCalls: number;

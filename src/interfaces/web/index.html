@@ -663,15 +663,21 @@ function renderOverview() {
     <div class="side-title" style="padding-left:0;margin-top:12px">能力水位（诚实边界）</div>
     <div class="ov-note">verdict: <b>not-proven</b> · L4: <b>not-achieved</b>。界面复刻不代表能力达到 WorkBuddy 规模；产物质量需人工验收。</div>`;
 }
+function artifactBody(a) {
+  const src = `/api/artifacts/content?session=${encodeURIComponent(state.sessionId || "")}&path=${encodeURIComponent(a.path)}`;
+  if (a.mime?.startsWith("video/")) return `<video controls preload="metadata" src="${src}" style="max-width:100%;max-height:320px;border-radius:8px"></video>`;
+  if (a.mime?.startsWith("image/")) return `<img src="${src}" alt="${esc(a.name)}" style="max-width:100%;max-height:320px;border-radius:8px"/>`;
+  return a.preview ? `<div class="ap">${esc(a.preview.slice(0, 220))}</div>` : '<div class="ap" style="font-style:italic">二进制/超大文件，无文本预览</div>';
+}
 function renderArtifacts() {
   const arts = state.artifacts;
   $("#panel").innerHTML = arts.length
     ? `<div class="ov-note"><b>${arts.length}</b> 个产物 · 由工具成功写入记录投影，内容来自工作区真实文件。</div><div class="art-grid">${arts.map((a, i) => `
         <div class="art-card" data-art="${i}">
-          <div class="ah"><span class="ai">${ART_ICON[a.ext]||"📄"}</span><span class="an">${esc(a.path)}</span><span class="am">${(a.sizeBytes/1024).toFixed(1)}K · Turn ${a.turn}</span></div>
-          ${a.missing ? '<div class="amissing">⚠ 文件已不在工作区（可能被外部删除）</div>' : a.preview ? `<div class="ap">${esc(a.preview.slice(0, 220))}</div>` : '<div class="ap" style="font-style:italic">二进制/超大文件，无文本预览</div>'}
+          <div class="ah"><span class="ai">${ART_ICON[a.ext]||(/video\//.test(a.mime||"")?"🎬":/image\//.test(a.mime||"")?"🖼":"📄")}</span><span class="an">${esc(a.path)}</span><span class="am">${(a.sizeBytes/1024).toFixed(1)}K · Turn ${a.turn}</span></div>
+          ${a.missing ? '<div class="amissing">⚠ 文件已不在工作区（可能被外部删除）</div>' : artifactBody(a)}
         </div>`).join("")}</div>`
-    : '<div class="empty">当前任务暂无产物。<br/>让模型写入文件（报告/代码/表格）后，产物会实时出现在这里。</div>';
+    : '<div class="empty">当前任务暂无产物。<br/>让模型写入文件（报告/代码/表格）或生成视频后，产物会实时出现在这里。</div>';
   document.querySelectorAll(".art-card").forEach((c) => c.onclick = () => {
     const a = state.artifacts[Number(c.dataset.art)];
     if (a?.preview) { navigator.clipboard?.writeText(a.preview); toast(`已复制 ${a.name} 内容到剪贴板`); }

@@ -145,11 +145,7 @@ export const OPERATOR_NAMES = [
   "enable-risk-first-parallel",
 ] as const;
 
-/**
- * 初始状态故意保留一个**真实次优配置**：loopDetectionThreshold=2。
- * Guards 会在连续 2 次相同工具调用时误判死循环，导致需要重复核对的任务失败。
- * 这不是硬编码的"待修复答案"，而是可被评测真实暴露、需多代搜索才能收敛的参数。
- */
+/** 初始保留真实次优配置 loopDetectionThreshold=2，供评测暴露并搜索收敛，非硬编码答案。 */
 export const DEFAULT_STATE: EvolvableState = {
   version: 1,
   budget: {
@@ -171,8 +167,6 @@ export const DEFAULT_STRATEGY: EvolutionStrategy = {
     "raise-step-ceiling": 1,
     "tune-compaction": 1,
     "extend-tool-timeout": 1,
-    // 初始先验认为「补一条技能指导」值得一试；它会被实证否决并降权，
-    // 这正是 L4 自指的可观测证据（见 evolve 报告的算子权重漂移）。
     "add-reliability-guidance": 1.4,
     "enable-args-repair": 1,
     "enable-grounding": 1,
@@ -180,8 +174,6 @@ export const DEFAULT_STRATEGY: EvolutionStrategy = {
     "enable-advisory-loop": 1,
     "enable-risk-first-parallel": 1,
   },
-  // 能力面从 5 个数字扩展到 5 个策略分支后，搜索空间变大；
-  // 预算相应放宽，具体"多少才够"交由 meta RSI 用外部 fitness 测量（见 META-RSI.md）。
   editBudget: 5,
   maxGenerations: 10,
   plateauPatience: 2,
@@ -275,15 +267,7 @@ export function clamp(n: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, n));
 }
 
-// ---------------------------------------------------------------- meta RSI（改进机制自身）
-
-/**
- * MetaState = 改进机制自身的可调参数。它作用在「如何搜索改进」上，
- * 而不是作用在「agent 能力」上（那是 EvolvableState 的职责）。
- *
- * 这是 D2I L4 → L5 之间的受限自指：Imp_t 的成败改变 Imp_{t+1} 的搜索方式，
- * 但**不改变验证层级**——尺子始终固定在 PROTECTED_FILES 的冻结评分面里。
- */
+/** MetaState 调「如何搜索改进」，不改验证层级（尺子固定在 PROTECTED_FILES）。 */
 export interface MetaState {
   version: 1;
   /** 失败挖掘保留的证据条数上限（4–24） */

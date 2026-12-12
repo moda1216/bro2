@@ -1,20 +1,4 @@
-/**
- * bro2 · meta RSI（改进机制自身的可验证迭代）
- *
- * 与能力层 RSI 的关系：
- *   L3  EvolvableState → 在 train/holdout 上改进「agent 能力」
- *   L4  MetaState      → 用**冻结的外部 fitness** 改进「如何搜索改进」
- *
- * 三条比能力层更严的约束：
- *  1) 尺子冻结：fitness 由 src/benchmark/scoring.ts 计算，在写保护面内，
- *     元候选只能改 MetaState 的有限枚举，碰不到评分逻辑 / 任务集 / 门禁阈值；
- *  2) 能力不退化是硬前提：finalHoldout 必须 >= 基线，效率提升不能拿能力换；
- *  3) 单调晋升 + 只增元账本：每轮最多晋升 1 个，全部候选（含被拦）留痕。
- *
- * 对应 D2I 的判据「Imp_t → Imp_{t+1}」：本代实证成败确实改变了下一代
- * 如何搜索改进（证据窗口 / 排序 / 算子集 / 平台期 / 破平局判据），
- * 但明确不做 L5（不自动改核心源码、不重训权重、不关闭验证）。
- */
+/** meta RSI：L4 用冻结 fitness 改进「如何搜索改进」，尺子/任务集/验证层级不可改。详见 META-RSI.md。 */
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";

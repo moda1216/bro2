@@ -10,6 +10,16 @@
 
 ---
 
+## [2.41.0] — 2026-12-12 · 图文生成视频：WorkBuddy 对照暴露的输出模态缺席与反向改进（MINOR）
+
+- **诉求**：用 bro2 做「图 + 文 → 视频」任务，与 WorkBuddy 对照后反向改进。严格口径：只认产物账本中真实可播放的视频，终答声称不算。
+- **诊断**：改进前 8 项严格检查 4 项失败（`verdict=not-achieved`）。视频其实由 shell+ffmpeg 真实落盘且可播放（mpeg4/3s/136KB），但 `projectArtifacts()` 只认 `file_write/file_edit/apply_patch`，**产物账本 0 条**、MIME 无视频类型、能力清单无 `video-generation` 维度、终答“已生成”未被 grounding 拦下——harness 三处失明。
+- **对照**：同一输入图作 `first_frame`，WorkBuddy 原生 `VideoGen` 一次产出 4.46s/h264/带音轨的可交付视频；链路是「结构化图输入 → 一等工具 → 一等产物」。比较的是 harness 边界，不是画质。
+- **改进**：① 新增内置 `video_generate` 工具（图/文入参、端点适配、无端点 fail-closed、mock 显式标注）；② 产物账本纳入视频工具写入；③ MIME 表补媒体类型并导出 `mimeOf()` 单一真值源；④ Web 产物卡片 `<video>/<img>` 预览 + `/api/artifacts/content` 内容端点（越界硬拦）；⑤ 能力清单 + `capability:check` 防回归；⑥ 严格基准与 4 个测试固化口径。详见 [docs/VIDEO-GAP-DISCOVERY.md](./docs/VIDEO-GAP-DISCOVERY.md)。
+- **预算纪律**：净代码增量通过压缩注释与精简实现抵消，源代码行压回 16,750/16,750、源文件 90/90、零运行时依赖，未上调阈值。
+- **验证**：严格基准 8/8（`achieved`）、`npm test` 全绿、`capability:check` 20 维、`project:status` 全绿、预算达标。
+- **诚实边界**：`video-generation` readiness=`structural`，未接真实视频端点不标 live-verified；mock 视频明确标注非 AI 生成；产物可播放 ≠ 语义合格；`verdict=not-proven`、L4=`not-achieved` 不变。
+
 ## [2.40.2] — 2026-12-11 · 双界面并存：WorkBuddy 复刻 + 经典白盒快照（MINOR）
 
 - **发布诉求**：用户要在线体验 WorkBuddy 新界面，同时保留老白盒界面不删。发布机制同一沙箱只有一个链接（appName=md5(runtimeId)），重复发布覆盖——无法用两个独立链接。方案改为**一个站点内两界面并存 + 互相切换**。

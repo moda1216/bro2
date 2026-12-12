@@ -98,7 +98,6 @@ export class ProviderRouter implements LLMProvider {
       }
       const p = this.providers.get(name);
       if (!p) continue;
-      // 瞬时故障先在原地退避重试（不计熔断）；重试耗尽才计入熔断并切下一个。
       for (let attempt = 0; ; attempt += 1) {
         try {
           const res = await p.complete(req);
@@ -184,11 +183,7 @@ const FAULT_ERRORS: Partial<Record<FaultKind, string>> = {
   timeout: "fetch failed: ETIMEDOUT connection timed out (injected fault)",
 };
 
-/**
- * 用故障包装任意 provider。错误消息刻意与 OpenAICompat 的真实错误同构
- * （"HTTP 429: ..."），保证重试判定走的代码路径与真实限流完全一致——
- * 不许为测试单独开一条「假装是 429」的捷径。
- */
+/** 故障包装：错误消息与 OpenAICompat 真实错误同构，重试判定走同一路径。 */
 export function wrapFlaky(base: LLMProvider, fault: ProviderFault): FlakyProvider {
   if (!Number.isInteger(fault.times) || fault.times < 1) {
     throw new Error(`fault.times 必须是正整数，收到: ${fault.times}`);
@@ -204,8 +199,7 @@ export function wrapFlaky(base: LLMProvider, fault: ProviderFault): FlakyProvide
       calls += 1;
       if (calls <= fault.times) {
         injected += 1;
-        // 空/半截响应：不抛错，返回一个 200 但内容为空的 LLMResponse。
-        // 只有「空响应守卫」能识别并重试——这是对 catch 型重试的盲区补强。
+        // 200 但空响应：只有空响应守卫能识别并重试（catch 型重试的盲区）。
         if (fault.kind === "empty-response") {
           return {
             content: "", toolCalls: [],
@@ -214,8 +208,7 @@ export function wrapFlaky(base: LLMProvider, fault: ProviderFault): FlakyProvide
           };
         }
         if (fault.kind === "timeout") {
-          // 真实超时是「挂起」，但真挂 120s 会把评测拖垮。这里短 stall 后用
-          // 与真实超时同构的错误消息抛错：harness 要判的是错误分类与重试，不是等待时长。
+          // 短 stall + 同构错误消息：判的是错误分类与重试，不是等待时长。
           await new Promise((r) => setTimeout(r, clamp(fault.stallMs ?? 120, 0, 1000)));
           throw new Error(FAULT_ERRORS.timeout);
         }
@@ -225,10 +218,7 @@ export function wrapFlaky(base: LLMProvider, fault: ProviderFault): FlakyProvide
           throw Object.assign(new Error(`${FAULT_ERRORS["retry-after"]}`), { retryAfterMs: ms });
         }
         if (fault.kind === "malformed-args") {
-          // 畸形参数不是「替代模型回答」，而是污染真实回答：
-          // 先让底层模型正常跑，再把第一个工具调用的标量参数全部字符串化
-          // （5 → "5"、true → "true"——弱/免费模型最常见的参数类型错误）。
-          // 模型没说工具调用时本次不注入（injected 不计），避免空转消耗额度。
+          // 污染真实回答：标量参数字符串化（5→"5"），无工具调用时不注入。
           const res = await base.complete(req);
           if (res.toolCalls.length === 0) {
             injected -= 1;
@@ -237,9 +227,7 @@ export function wrapFlaky(base: LLMProvider, fault: ProviderFault): FlakyProvide
           }
           const [first, ...restCalls] = res.toolCalls;
           const entries = Object.entries(first!.arguments);
-          // 优先注入「参数名拼错」（repair 策略的真实修复分支）：
-          // 把第一个长度 ≥3 的键去掉尾字符，如 path → pat、command → comman。
-          // 没有可拼错的键时退化为标量字符串化（fail/repair 下都会报错，仍消耗一步）。
+          // 参数名拼错优先（repair 的真实修复分支）：path → pat。
           const idx = entries.findIndex(([k]) => k.length >= 3);
           let corrupted: Record<string, unknown>;
           if (idx >= 0) {

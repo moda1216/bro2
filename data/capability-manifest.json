@@ -158,6 +158,22 @@
       "note": "v2.40.0 反向改进：WorkBuddy 复刻暴露『有输入无产物视图』缺口。projectArtifacts() 从只增事件流投影成功写入的文件（配对 tool.call.path 与 ok 的 tool.result），带真实内容预览/MIME/缺失标记，无第二状态源。Web 结果区概览/产物 Tab 接 /api/artifacts。readiness=structural：单测 5/5 + 浏览器实测产物卡片渲染，但未做 live 模型端到端。诚实边界：产物=工具报告成功写入，不等于内容质量合格。"
     },
     {
+      "id": "video-generation",
+      "label": "图文生成视频（输出模态 + 可验收产物）",
+      "status": "covered",
+      "readiness": "structural",
+      "evidence": [
+        "src/tools/builtins/system.ts",
+        "src/kernel/trajectory.ts",
+        "src/interfaces/api.ts",
+        "src/interfaces/web/index.html",
+        "tests/video-generation.test.ts",
+        "examples/image-text-to-video-bench.ts",
+        "data/bench/video/image-text-to-video.json"
+      ],
+      "note": "v2.41.0 对照 WorkBuddy 反向改进：video_generate 工具（firstFrame 图 + 文本提示 → 视频，端点适配、无端点 fail-closed、mock 需显式声明）+ 产物账本投影 + 媒体 MIME + 前端 <video> 预览。readiness=structural：脚本化模型严格基准通过，真实视频端点未接入，不冒充 live-verified；产物质量需人工验收。"
+    },
+    {
       "id": "audio-input",
       "label": "音频输入（语音转写）",
       "status": "deferred",

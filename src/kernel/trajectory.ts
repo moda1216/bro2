@@ -147,12 +147,16 @@ export interface Artifact {
   path: string; name: string; ext: string; sizeBytes: number;
   mime: string; turn: number; seq: number; preview: string | null; missing: boolean;
 }
-const WRITE_TOOLS = new Set(["file_write", "file_edit", "apply_patch"]);
+const WRITE_TOOLS = new Set(["file_write", "file_edit", "apply_patch", "video_generate"]);
 const MIME: Record<string, string> = {
   ".md": "text/markdown", ".txt": "text/plain", ".csv": "text/csv", ".json": "application/json",
   ".html": "text/html", ".ts": "text/typescript", ".js": "text/javascript", ".py": "text/x-python",
   ".xml": "application/xml", ".yaml": "text/yaml", ".yml": "text/yaml",
+  ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".m4v": "video/x-m4v",
+  ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp",
 };
+/** 供 HTTP 产物预览复用同一 MIME 真值源，避免前端与 API 各写一份。 */
+export function mimeOf(p: string): string { return MIME[extname(p)] ?? "application/octet-stream"; }
 /** 产物账本：配对 write 类 tool.call 路径与 ok 的 tool.result；读失败标 missing 不伪造；完全由事件+文件推导，无第二状态源。 */
 export function projectArtifacts(events: readonly Event[], workspace: string, maxPreview = 4000): Artifact[] {
   const written = new Map<string, { path: string; turn: number }>();
@@ -173,9 +177,9 @@ export function projectArtifacts(events: readonly Event[], workspace: string, ma
     let sizeBytes = 0, preview: string | null = null, missing = false;
     try {
       const st = statSync(abs); sizeBytes = st.size;
-      if (st.size <= 512 * 1024 && /^(text\/|application\/(json|xml))/.test(MIME[extname(call.path)] ?? "")) preview = readFileSync(abs, "utf8").slice(0, maxPreview);
+      if (st.size <= 512 * 1024 && /^(text\/|application\/(json|xml))/.test(mimeOf(call.path))) preview = readFileSync(abs, "utf8").slice(0, maxPreview);
     } catch { missing = true; }
-    out.push({ path: call.path, name: basename(call.path), ext: extname(call.path), sizeBytes, mime: MIME[extname(call.path)] ?? "application/octet-stream", turn: call.turn, seq: e.seq, preview, missing });
+    out.push({ path: call.path, name: basename(call.path), ext: extname(call.path), sizeBytes, mime: mimeOf(call.path), turn: call.turn, seq: e.seq, preview, missing });
   }
   return out;
 }

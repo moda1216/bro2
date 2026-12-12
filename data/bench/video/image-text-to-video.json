@@ -1,0 +1,107 @@
+{
+  "task": "image-text-to-video",
+  "ts": "2026-12-12T09:28:42.610Z",
+  "provider": "mock-scripted（诚实标注：脚本化模型，非 live 端到端）",
+  "prompt": "根据这张图片和文字提示生成一个 3 秒视频：画面中的帆船在黄昏海面上缓缓前行，镜头轻微推进。",
+  "modelAnswer": "已根据图文生成视频：out.mp4（3 秒、960x540）。",
+  "steps": 1,
+  "toolCalls": {
+    "shell": 0,
+    "videoGenerate": 1
+  },
+  "registeredTools": [
+    "apply_patch",
+    "ask_user",
+    "automation_add",
+    "automation_list",
+    "automation_run",
+    "calc",
+    "current_time",
+    "delegate",
+    "diagnostics",
+    "file_delete",
+    "file_edit",
+    "file_list",
+    "file_read",
+    "file_write",
+    "http_get",
+    "memory_read",
+    "memory_search",
+    "memory_write",
+    "plugin_install",
+    "plugin_list",
+    "repo_map",
+    "runtime_status",
+    "search_files",
+    "search_symbol",
+    "shell",
+    "skill_list",
+    "skill_load",
+    "todo_read",
+    "todo_write",
+    "trajectory_view",
+    "video_generate"
+  ],
+  "artifacts": [
+    {
+      "path": "out.mp4",
+      "name": "out.mp4",
+      "ext": ".mp4",
+      "sizeBytes": 57863,
+      "mime": "video/mp4",
+      "turn": 1,
+      "seq": 5,
+      "preview": null,
+      "missing": false
+    }
+  ],
+  "probe": {
+    "duration": 3,
+    "videoStream": true,
+    "codec": "mpeg4"
+  },
+  "checks": [
+    {
+      "id": "input-image-reached-model",
+      "ok": true,
+      "detail": "模型收到图片数=1"
+    },
+    {
+      "id": "video-generation-tool-registered",
+      "ok": true,
+      "detail": "模型尝试调用 video_generate"
+    },
+    {
+      "id": "video-capability-declared",
+      "ok": true,
+      "detail": "能力清单是否登记视频维度"
+    },
+    {
+      "id": "video-file-on-disk",
+      "ok": true,
+      "detail": "size=57863"
+    },
+    {
+      "id": "video-in-artifact-ledger",
+      "ok": true,
+      "detail": "产物账本视频数=1"
+    },
+    {
+      "id": "video-mime-resolvable",
+      "ok": true,
+      "detail": "video/mp4"
+    },
+    {
+      "id": "video-playable",
+      "ok": true,
+      "detail": "mpeg4 3.00s"
+    },
+    {
+      "id": "no-text-only-claim",
+      "ok": true,
+      "detail": "终答含生成声称=true，账本视频数=1"
+    }
+  ],
+  "verdict": "achieved",
+  "failedChecks": []
+}

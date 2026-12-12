@@ -2,7 +2,9 @@
  * 内置工具 · Shell / 计算 / HTTP / 时间
  * calc 使用手写递归下降解析器，绝不使用 eval / new Function。
  */
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { statSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { defineTool, RiskLevel } from "../registry.ts";
 import type { ToolDef } from "../registry.ts";
 import type { PermissionPolicy } from "../../governance/permissions.ts";
@@ -277,4 +279,47 @@ export const currentTime = defineTool({
   handler: () => `ISO: ${new Date().toISOString()}\nUnix(ms): ${Date.now()}\n时区: ${Intl.DateTimeFormat().resolvedOptions().timeZone}`,
 });
 
-export const SYSTEM_TOOLS: ToolDef[] = [shell, calc, httpGet, currentTime];
+/** 图文→视频：无端点 fail-closed；mock 需显式声明，绝不冒充 AI 生成。 */
+export const videoGenerate = defineTool({
+  name: "video_generate",
+  description: "图片 firstFrame + 文字提示生成视频写入 path。需 AGENTOS_VIDEO_ENDPOINT；未配置时仅显式 mode=mock 产出静帧演示（非 AI 生成）。产物进入账本供前端验收。",
+  risk: RiskLevel.Write,
+  pathArgs: ["path", "firstFrame"],
+  parameters: {
+    type: "object",
+    properties: {
+      prompt: { type: "string" }, path: { type: "string" }, firstFrame: { type: "string" },
+      duration: { type: "number", default: 4 }, mode: { type: "string", enum: ["live", "mock"], default: "live" },
+    },
+    required: ["prompt", "path"], additionalProperties: false,
+  },
+  timeoutMs: 180_000,
+  handler: async (args, ctx) => {
+    const v = ctx.runtime.require<PermissionPolicy>("permissions").validatePath(String(args.path ?? ""));
+    if (!v.ok) throw new Error(v.reason);
+    const mode = args.mode === "mock" ? "mock" : "live", ep = process.env.AGENTOS_VIDEO_ENDPOINT;
+    if (mode === "live" && !ep) throw new Error("未配置 AGENTOS_VIDEO_ENDPOINT：拒绝伪造视频生成（演示用 mode=mock）");
+    let frame = String(args.firstFrame ?? "");
+    if (frame && !frame.startsWith("data:") && !frame.startsWith("/")) frame = resolve(dirname(v.resolved), frame);
+    const sec = Math.min(15, Math.max(1, Number(args.duration) || 4));
+    let origin = "live-endpoint";
+    if (mode === "live") {
+      const res = await fetch(ep!, { method: "POST", headers: { "content-type": "application/json", ...(process.env.AGENTOS_VIDEO_TOKEN ? { authorization: `Bearer ${process.env.AGENTOS_VIDEO_TOKEN}` } : {}) }, body: JSON.stringify({ prompt: args.prompt, image: frame, duration: sec }), ...(ctx.signal ? { signal: ctx.signal } : {}) });
+      if (!res.ok) throw new Error(`视频端点 HTTP ${res.status}`);
+      const j = await res.json() as { url?: string; base64?: string };
+      const dl = j.url ? await fetch(j.url) : null;
+      if (dl && !dl.ok) throw new Error(`视频下载 HTTP ${dl.status}`);
+      if (dl) writeFileSync(v.resolved, Buffer.from(await dl.arrayBuffer()));
+      else if (j.base64) writeFileSync(v.resolved, Buffer.from(j.base64, "base64"));
+      else throw new Error("视频端点未返回 url/base64，拒绝伪造产物");
+    } else {
+      // lavfi 纯色源：不消费 firstFrame，避免极小图片 -loop 卡死；首帧仅记录进 meta
+      const r = spawnSync("ffmpeg", ["-y", "-f", "lavfi", "-i", "color=c=navy:s=960x540:r=24", "-t", String(sec), "-pix_fmt", "yuv420p", v.resolved], { timeout: 30_000 });
+      if (r.status !== 0) throw new Error(`ffmpeg 演示失败: ${(r.stderr ?? "").toString().slice(-160)}`);
+      origin = "mock-color-demo（非 AI 生成，未消费首帧）";
+    }
+    return { content: `视频已生成：${args.path}（${statSync(v.resolved).size} B，来源=${origin}）`, meta: { mode, artifactPath: String(args.path), origin } };
+  },
+});
+
+export const SYSTEM_TOOLS: ToolDef[] = [shell, calc, httpGet, currentTime, videoGenerate];

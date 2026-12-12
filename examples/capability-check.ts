@@ -100,6 +100,18 @@ if (mm && mm.status === "covered") {
   if (!ev.includes("normalizeImages")) fail("multimodal-input: events.ts 缺 normalizeImages 实现");
 }
 
+// 视频是 WorkBuddy 对照暴露的输出模态缺席：必须盘点，且工具/账本/MIME 三处都落地
+const vg = dims.find((d) => d.id === "video-generation");
+if (!vg) fail("缺少 video-generation 维度——输出模态缺席检测失明了");
+else if (vg.status !== "covered") fail(`video-generation 状态为 ${vg.status}，应 covered`);
+if (vg && vg.status === "covered") {
+  const sys = readFileSync(join(ROOT, "src/tools/builtins/system.ts"), "utf8");
+  if (!sys.includes("video_generate")) fail("video-generation: system.ts 缺 video_generate 实现");
+  const traj = readFileSync(join(ROOT, "src/kernel/trajectory.ts"), "utf8");
+  if (!traj.includes('"video_generate"')) fail("video-generation: 产物账本未纳入 video_generate");
+  if (!traj.includes('"video/mp4"')) fail("video-generation: MIME 表缺视频类型");
+}
+
 const liveVerified = dims.filter((d) => d.status === "covered" && d.readiness === "live-verified").map((d) => d.id);
 const structural = dims.filter((d) => d.status === "covered" && d.readiness === "structural").map((d) => d.id);
 console.log(`缺席检测：${dims.length} 维度 | covered=${covered} gap=${gaps} deferred=${deferred}`);
