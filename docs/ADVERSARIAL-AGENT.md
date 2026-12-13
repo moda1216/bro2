@@ -53,7 +53,9 @@
 | 7 | 视频工具漏 `join` import 导致产物不存在 | 补导入（对抗 agent 抓到，全量 lint 未配置漏检） |
 | 9 | 首帧判据可被字符串造假 | 升级为 ffprobe 外部 hash 判据 + 工具真实读首帧字节 |
 
-收敛状态：12 项探针、连续 2 轮零新增缺口、open=0、fixed=3。
+| 10-12 | 首轮"收敛"是假收敛——探针库不含 deferred 可补性攻击 | 新增 `adv-deferred-image-gen`/`adv-deferred-tts` 探针，逼出并补齐 `image_generate`（真实 PNG）、`text_to_speech`（真实 WAV），两者复用端点适配+fail-closed+产物账本模式 |
+
+收敛状态：14 项探针、连续 2 轮零新增缺口、open=0、fixed=5。**假收敛教训**：探针全绿不等于无缺口——若探针库本身不全（没覆盖"deferred 但可低成本补"的维度），绿是假象。收敛判定必须附带"探针库是否覆盖了所有可补维度"的审视，否则对抗 agent 只是另一个恒绿仪表盘。剩余 3 个 deferred（web-search/browser-control/audio-input）是真需外部服务或浏览器运行时、mock 会伪造语义的维度，属合理 deferred，不再生成可补探针。
 
 ## 7. 复现命令
 

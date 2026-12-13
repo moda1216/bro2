@@ -342,4 +342,85 @@ export const videoGenerate = defineTool({
   },
 });
 
-export const SYSTEM_TOOLS: ToolDef[] = [shell, calc, httpGet, currentTime, videoGenerate];
+/** 图片生成：与 video_generate 同构的端点适配 + fail-closed + mock PNG。 */
+export const imageGenerate = defineTool({
+  name: "image_generate",
+  description: "文字提示生成图片写入 path。需 AGENTOS_IMAGE_ENDPOINT；未配置时仅显式 mode=mock 产出纯色 PNG 演示（非 AI 生成）。产物进入账本。",
+  risk: RiskLevel.Write,
+  pathArgs: ["path"],
+  parameters: {
+    type: "object",
+    properties: {
+      prompt: { type: "string" }, path: { type: "string" },
+      width: { type: "number", default: 256 }, height: { type: "number", default: 256 },
+      mode: { type: "string", enum: ["live", "mock"], default: "live" },
+    },
+    required: ["prompt", "path"], additionalProperties: false,
+  },
+  timeoutMs: 180_000,
+  handler: async (args, ctx) => {
+    const v = ctx.runtime.require<PermissionPolicy>("permissions").validatePath(String(args.path ?? ""));
+    if (!v.ok) throw new Error(v.reason);
+    const mode = args.mode === "mock" ? "mock" : "live", ep = process.env.AGENTOS_IMAGE_ENDPOINT;
+    if (mode === "live" && !ep) throw new Error("未配置 AGENTOS_IMAGE_ENDPOINT：拒绝伪造图片生成（演示用 mode=mock）");
+    let origin = "live-endpoint";
+    if (mode === "live") {
+      const res = await fetch(ep!, { method: "POST", headers: { "content-type": "application/json", ...(process.env.AGENTOS_IMAGE_TOKEN ? { authorization: `Bearer ${process.env.AGENTOS_IMAGE_TOKEN}` } : {}) }, body: JSON.stringify({ prompt: args.prompt, width: args.width ?? 256, height: args.height ?? 256 }), ...(ctx.signal ? { signal: ctx.signal } : {}) });
+      if (!res.ok) throw new Error(`图片端点 HTTP ${res.status}`);
+      const j = await res.json() as { url?: string; base64?: string };
+      const dl = j.url ? await fetch(j.url) : null;
+      if (dl && !dl.ok) throw new Error(`图片下载 HTTP ${dl.status}`);
+      if (dl) writeFileSync(v.resolved, Buffer.from(await dl.arrayBuffer()));
+      else if (j.base64) writeFileSync(v.resolved, Buffer.from(j.base64, "base64"));
+      else throw new Error("图片端点未返回 url/base64，拒绝伪造产物");
+    } else {
+      const w = Math.min(1024, Math.max(16, Number(args.width) || 256)), h = Math.min(1024, Math.max(16, Number(args.height) || 256));
+      const r = spawnSync("ffmpeg", ["-y", "-f", "lavfi", "-i", `color=c=steelblue:s=${w}x${h}`, "-frames:v", "1", v.resolved], { timeout: 30_000 });
+      if (r.status !== 0) throw new Error(`ffmpeg 图片演示失败: ${(r.stderr ?? "").toString().slice(-160)}`);
+      origin = "mock-color-image（非 AI 生成）";
+    }
+    return { content: `图片已生成：${args.path}（${statSync(v.resolved).size} B，来源=${origin}）`, meta: { mode, artifactPath: String(args.path), origin } };
+  },
+});
+
+/** 语音输出：端点适配 fail-closed + mock 正弦波 WAV（非真实语音）。 */
+export const textToSpeech = defineTool({
+  name: "text_to_speech",
+  description: "文字转语音写入 path。需 AGENTOS_TTS_ENDPOINT；未配置时仅显式 mode=mock 产出提示音 WAV（非真实语音）。产物进入账本。",
+  risk: RiskLevel.Write,
+  pathArgs: ["path"],
+  parameters: {
+    type: "object",
+    properties: {
+      text: { type: "string" }, path: { type: "string" },
+      duration: { type: "number", default: 2 }, mode: { type: "string", enum: ["live", "mock"], default: "live" },
+    },
+    required: ["text", "path"], additionalProperties: false,
+  },
+  timeoutMs: 180_000,
+  handler: async (args, ctx) => {
+    const v = ctx.runtime.require<PermissionPolicy>("permissions").validatePath(String(args.path ?? ""));
+    if (!v.ok) throw new Error(v.reason);
+    const mode = args.mode === "mock" ? "mock" : "live", ep = process.env.AGENTOS_TTS_ENDPOINT;
+    if (mode === "live" && !ep) throw new Error("未配置 AGENTOS_TTS_ENDPOINT：拒绝伪造语音（演示用 mode=mock）");
+    let origin = "live-endpoint";
+    if (mode === "live") {
+      const res = await fetch(ep!, { method: "POST", headers: { "content-type": "application/json", ...(process.env.AGENTOS_TTS_TOKEN ? { authorization: `Bearer ${process.env.AGENTOS_TTS_TOKEN}` } : {}) }, body: JSON.stringify({ text: args.text }), ...(ctx.signal ? { signal: ctx.signal } : {}) });
+      if (!res.ok) throw new Error(`TTS 端点 HTTP ${res.status}`);
+      const j = await res.json() as { url?: string; base64?: string };
+      const dl = j.url ? await fetch(j.url) : null;
+      if (dl && !dl.ok) throw new Error(`音频下载 HTTP ${dl.status}`);
+      if (dl) writeFileSync(v.resolved, Buffer.from(await dl.arrayBuffer()));
+      else if (j.base64) writeFileSync(v.resolved, Buffer.from(j.base64, "base64"));
+      else throw new Error("TTS 端点未返回 url/base64，拒绝伪造产物");
+    } else {
+      const sec = Math.min(30, Math.max(1, Number(args.duration) || 2));
+      const r = spawnSync("ffmpeg", ["-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=" + sec, "-ac", "1", v.resolved], { timeout: 30_000 });
+      if (r.status !== 0) throw new Error(`ffmpeg 语音演示失败: ${(r.stderr ?? "").toString().slice(-160)}`);
+      origin = "mock-tone-wav（提示音，非真实语音）";
+    }
+    return { content: `语音已生成：${args.path}（${statSync(v.resolved).size} B，来源=${origin}）`, meta: { mode, artifactPath: String(args.path), origin } };
+  },
+});
+
+export const SYSTEM_TOOLS: ToolDef[] = [shell, calc, httpGet, currentTime, videoGenerate, imageGenerate, textToSpeech];

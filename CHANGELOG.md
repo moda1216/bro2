@@ -16,7 +16,7 @@
 - **根因**：此前所有门禁都是「声明驱动」（`verify.ts` 查 L0-L7、`capability:check` 查清单），尺子上没有的刻度量不出来。对抗 agent 走正交路径：不读声明，自带能力本体主动发起任务，只用外部可验证证据判据（工具注册表/真实文件/产物账本/ffprobe），专治清单外缺席。
 - **实现**：新增 `src/rsi/adversary.ts`（`runProbe`/`supervise`/账本）+ 12 条探针（含外部 ffprobe 判据）+ `examples/adversary.ts`（单轮/监督模式）+ `examples/adversary-loop.ts`（无人值守直到连续 2 轮零缺口且 open=0）；接入 `EvolveOptions.adversarialProbes`，`bin/agentos.ts` 的 `evolve` 每代读取红队 open 缺口数，实测 `[对抗] 本代探测到 N 个缺口`；从 `rsi/index.ts` 一等导出。
 - **自检升级（对抗 agent 自己也被对抗）**：首轮全绿时发现 `adv-video-firstframe` 只查字符串可被 hash 文案骗过 → 判据升级为 ffprobe 回读视频 metadata 首帧 hash 必须等于输入图真实 SHA256，工具实现升级为真实读首帧字节编码（极小图降级纯色但 hash 仍烧进产物）。`tests/adversary.test.ts` 6 项钉死可证伪契约。
-- **本轮发现并修复**：① 图生视频不消费首帧（改：真实编码 + ffprobe 外部验证）；② 终答臆造写文件未被 grounding 拦（改：`require-evidence` 补「零工具+声称动作」拦截）；③ 视频工具漏 `join` import 致产物不存在（对抗抓到，补导入）。收敛：12 项探针、连续 2 轮零缺口、open=0、fixed=3。
+- **本轮发现并修复**：① 图生视频不消费首帧（改：真实编码 + ffprobe 外部验证）；② 终答臆造写文件未被 grounding 拦（改：`require-evidence` 补「零工具+声称动作」拦截）；③ 视频工具漏 `join` import 致产物不存在（对抗抓到，补导入）；④ 假收敛——探针库不含 deferred 可补性攻击（改：新增 `adv-deferred-*` 探针，逼出并补齐 `image_generate`/`text_to_speech`，复用端点适配+fail-closed+产物账本）。收敛：14 项探针、连续 2 轮零缺口、open=0、fixed=5。能力清单 covered 17→18、deferred 5→3（余 3 项为需外部服务/浏览器运行时、mock 会伪造语义的真 deferred）。
 - **预算**：新增对抗能力按 `docs/BENCH-v2.md §9` 记录理由后上调 sourceLines 16,750→17,000、sourceFiles 90→92；当前 16,915/17,000。
 - **验证**：`npm test` 376/376、`capability:check` 21 维、对抗契约 6/6、对抗循环收敛、evolve 接线实测生效。
 - **能力变化**：harness 内核新增「主动式缺席检测」闭环（此前只会检查已知声明）；通用 agent 新增「零证据臆造拦截」治理能力。仍缺真实视频端点（当前 mock 生成），列为下一次对抗目标。

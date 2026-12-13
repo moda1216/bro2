@@ -95,3 +95,23 @@ test("外部命令判据：ffprobe 读不到 hash 必失败（独立证据，非
     assert.match(v.evidence, /外部判据/);
   } finally { rmSync(ws, { recursive: true, force: true }); await inst.shutdown(); }
 });
+
+test("对抗补齐：image_generate 与 text_to_speech 产出真实文件且进产物账本", async () => {
+  const inst = os();
+  const ws = mkdtempSync(join(tmpdir(), "adv-media-"));
+  mkdirSync(join(ws, "root"), { recursive: true });
+  try {
+    const p1: AdversarialProbe = {
+      id: "m-img", dimension: "图", expectation: "", task: "生成图片",
+      script: [{ content: "", toolCalls: [{ name: "image_generate", arguments: { prompt: "x", path: "o.png", mode: "mock" } }] }, { content: "ok" }],
+      expectedFiles: [{ path: "o.png", mime: "image", minBytes: 50 }], missing: "", fixHint: "",
+    };
+    const p2: AdversarialProbe = {
+      id: "m-wav", dimension: "音", expectation: "", task: "生成语音",
+      script: [{ content: "", toolCalls: [{ name: "text_to_speech", arguments: { text: "hi", path: "o.wav", mode: "mock" } }] }, { content: "ok" }],
+      expectedFiles: [{ path: "o.wav", mime: "audio", minBytes: 100 }], missing: "", fixHint: "",
+    };
+    assert.equal((await runProbe(inst, p1, ws)).passed, true);
+    assert.equal((await runProbe(inst, p2, ws)).passed, true);
+  } finally { rmSync(ws, { recursive: true, force: true }); await inst.shutdown(); }
+});

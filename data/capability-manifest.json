@@ -183,9 +183,15 @@
     {
       "id": "image-generation",
       "label": "图片生成（文生图/图生图输出）",
-      "status": "deferred",
-      "reason": "当前仅多模态输入，无图像生成工具或端点；属输出模态，非输入路径的必须项。",
-      "next": "如有图像生成端点（如免 Key 文生图）再登记，先做缺席可见"
+      "status": "covered",
+      "readiness": "structural",
+      "evidence": [
+        "src/tools/builtins/system.ts",
+        "src/kernel/trajectory.ts",
+        "tests/video-generation.test.ts",
+        "examples/adversary.ts"
+      ],
+      "note": "v2.42.0 对抗 agent 攻击 deferred 可补性后补齐：image_generate（端点适配 fail-closed + mock PNG），产物进账本。readiness=structural：未接真实图片端点，mock 非 AI 生成。"
     },
     {
       "id": "web-search",
@@ -204,9 +210,14 @@
     {
       "id": "voice-output",
       "label": "语音输出（TTS）",
-      "status": "deferred",
-      "reason": "无 TTS 端点集成；src 中 TTS 提及仅为文本到语音的概念标注，非可用实现。",
-      "next": "与 audio-input 一并评估"
+      "status": "covered",
+      "readiness": "structural",
+      "evidence": [
+        "src/tools/builtins/system.ts",
+        "src/kernel/trajectory.ts",
+        "examples/adversary.ts"
+      ],
+      "note": "v2.42.0 对抗 agent 攻击 deferred 可补性后补齐：text_to_speech（端点适配 fail-closed + mock 提示音 WAV），产物进账本。readiness=structural：未接真实 TTS 端点，mock 非真实语音。"
     },
     {
       "id": "adversarial-agent",

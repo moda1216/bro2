@@ -147,13 +147,14 @@ export interface Artifact {
   path: string; name: string; ext: string; sizeBytes: number;
   mime: string; turn: number; seq: number; preview: string | null; missing: boolean;
 }
-const WRITE_TOOLS = new Set(["file_write", "file_edit", "apply_patch", "video_generate"]);
+const WRITE_TOOLS = new Set(["file_write", "file_edit", "apply_patch", "video_generate", "image_generate", "text_to_speech"]);
 const MIME: Record<string, string> = {
   ".md": "text/markdown", ".txt": "text/plain", ".csv": "text/csv", ".json": "application/json",
   ".html": "text/html", ".ts": "text/typescript", ".js": "text/javascript", ".py": "text/x-python",
   ".xml": "application/xml", ".yaml": "text/yaml", ".yml": "text/yaml",
   ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".m4v": "video/x-m4v",
   ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp",
+  ".wav": "audio/wav", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".ogg": "audio/ogg",
 };
 /** 供 HTTP 产物预览复用同一 MIME 真值源，避免前端与 API 各写一份。 */
 export function mimeOf(p: string): string { return MIME[extname(p)] ?? "application/octet-stream"; }
