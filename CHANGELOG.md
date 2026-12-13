@@ -10,6 +10,15 @@
 
 ---
 
+## [2.43.0] — 2026-12-13 · 生成式红队 + CI 产出物验收门禁稳定性（MINOR）
+
+- **生成式红队**（`examples/redteam-gen.ts`）：从工具注册表 schema + pathArgs + risk 自动推导对抗探针，取代"手写静态探针库会假收敛"的元级缺陷。新增产物工具自动进 attack surface；语义判据排除读类工具/目录参数假阳性；按 schema.type 生成合法参数、mode 强制 mock。放 examples 不占源码预算。
+- **覆盖度自检**：`coverageReport()` 保证产物工具数 == 生成探针数，新增写工具不生成探针则 exit 2；契约测试动态注册新工具验证 +4/4。当前 33 工具 / 4 产物工具 / 4 探针全通过，账本 open=0。
+- **CI 产出物验收门禁修复**：定位第四次变红根因——多个 evolve/RSI CPU 密集测试并发互抢，把全量 85s 放大到 321s 超时（本地绿/CI 红）。test 门禁加 `--test-concurrency=2`（321s→81s），超时 300s→480s（只放宽墙钟，不放宽断言）。
+- **永久防线** `scripts/ci-rehearse.sh`（`npm run ci:rehearse`）：提交后推送前在干净 worktree 跑真实 CI 命令 + 证据入库预检；不跑绿绝不 push。
+- 预算净减：源码 16,997→16,986 / 17,000，源文件 91/92（生成器移出内核，压缩装饰注释）。验证：npm test 381/381、project:status 41/41、capability:check 21 维、生成式红队 4/4 零缺口、干净 checkout 预演全绿。
+- 文档：`docs/REDTEAM-GENERATIVE.md`、`docs/CI-ACCEPTANCE-GATE.md`。
+
 ## [2.42.0] — 2026-12-13 · 对抗 Agent 接入进化机制：主动探测清单外缺席 + 监督 fail→pass（MINOR）
 
 - **诉求**：用户要求把「对抗 agent」做成 bro2 进化机制的一等组件——不断发起任务、检测完成度、反向改进、监督验证确实完成，循环到双方都发现不了问题。并追问两次缺席（多模态、图生视频）为何此前发现不了。

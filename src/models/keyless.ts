@@ -130,8 +130,7 @@ export class KeylessAggregator implements LLMProvider, StatsProvider, CompositeP
   private score(b: { be: KeylessBackend; health: BackendHealth }, now: number): number {
     const h = b.health;
     let s = b.be.priority ?? 0;
-    // v2.12.0：跨会话经验先验只影响排序；幅度上限 ±2，远小于冷却(-4)/限流(-8)的硬过滤，
-    // 且 selectBackend 先按 cooldown/rateLimited 过滤，被硬过滤的端点根本进不了打分集。
+    // 跨会话先验只影响排序(±2)，小于冷却/限流硬过滤；被硬过滤的端点不进打分集。
     s += this.endpointPrior[h.name] ?? 0;
     s -= h.failures * 1.5;
     if (h.cooldownUntil > now) s -= 4;

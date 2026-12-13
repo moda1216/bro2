@@ -141,7 +141,7 @@ export async function runEvolve(options: EvolveOptions): Promise<EvolveReport> {
   const say = (line: string): void => options.onProgress?.(line);
 
   for (let gen = 1; gen <= maxGen; gen += 1) {
-    // 本代实证统计：只用于更新搜索先验，保证跨运行可复现（不依赖账本历史累积）
+    // 本代实证只更新搜索先验，跨运行可复现（不依赖账本历史）
     const genStats: Record<string, OperatorStats> = {};
     const bump = (name: string, key: keyof OperatorStats): void => {
       const s = genStats[name] ?? { promoted: 0, rejected: 0, blocked: 0 };

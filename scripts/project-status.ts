@@ -13,7 +13,9 @@ interface Gate {
 
 const GATES: Gate[] = [
   // 测试集已增至 336 用例，其中 RSI/eval 端到端用例在负载波动机器上可达 60s+；300s 仅放宽墙钟超时，不放宽任何断言
-  { id: "test", label: "单元测试 + e2e + 故障注入", cmd: "npm test", timeoutMs: 300_000, gate: true },
+  // 超时 480s：evolve/RSI 端到端用例是 CPU 密集长尾（单文件 60s+），并发=2 串行化后墙钟更长；
+  // 放宽的是墙钟上限，不放宽任何断言（失败即非 0，见 run() 的 code 判定）。
+  { id: "test", label: "单元测试 + e2e + 故障注入", cmd: "npm test", timeoutMs: 480_000, gate: true },
   { id: "verify", label: "能力矩阵结构自检（已声明能力）", cmd: "npm run verify", timeoutMs: 60_000, gate: true },
   { id: "capability", label: "缺席检测：应有能力盘点（含缺口显式登记）", cmd: "npm run capability:check", timeoutMs: 60_000, gate: true },
   { id: "ledgerfresh", label: "账本新鲜度：当前版本已记账 + 经验已沉淀", cmd: "npm run ledger:freshness", timeoutMs: 60_000, gate: true },
@@ -81,10 +83,13 @@ function testFiles(): string[] {
 function run(g: Gate): { ok: boolean; summary: string; code: number } {
   let r: ReturnType<typeof spawnSync>;
   if (g.id === "test") {
-    // 直接调用 node 测试运行器：绕过 npm 在脚本上下文内对 `test` 生命周期脚本的嵌套限制
+    // 直接调用 node 测试运行器：绕过 npm 在脚本上下文内对 `test` 生命周期脚本的嵌套限制。
+    // 限制文件级并发=2：多个 RSI/evolve 测试（各 60s+ 的 CPU 密集 8 代进化）并发会互抢 CPU，
+    // 在低配 CI runner 上把单测 85s 放大到 300s+ 造成"本地绿/CI 红"的假失败。串行化让时长可预测，断言不变。
     r = spawnSync("node", [
       "--experimental-strip-types",
       "--no-warnings",
+      "--test-concurrency=2",
       "--test",
       ...testFiles(),
     ], { encoding: "utf8", timeout: g.timeoutMs, maxBuffer: 32 * 1024 * 1024 });

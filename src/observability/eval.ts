@@ -396,9 +396,7 @@ export async function runEval(options: EvalOptions): Promise<EvalReport> {
           if (!base) throw new Error(`provider 未注册: ${providerName}`);
           flaky = wrapFlaky(base, fault);
           os.router.register(providerName, flaky);
-          // 故障对照必须禁用降级：否则瞬时故障会被「切到别的 provider」吸收，
-          // 唯一变量被污染，on/off 差异不再是「机制开关」造成的。
-          // deterministic 下 providerName 为 mock，包装的是脚本化 Mock，离线可复算。
+          // 故障对照禁用降级：否则故障被切 provider 吸收，唯一变量被污染。deterministic 下离线可复算。
           os.router.setDefault(providerName);
           os.router.setStrict(true);
         }

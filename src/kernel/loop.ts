@@ -141,7 +141,6 @@ export class AgentLoop {
       for (let step = 0; ; step += 1) {
         steps = step;
 
-        // 1) Guards 硬检查
         const verdict = this.deps.guards.check(state, controller.signal);
         if (!verdict.ok) {
           stoppedBy = verdict.kind === "cancelled" ? "cancelled" : "guard";
@@ -157,7 +156,6 @@ export class AgentLoop {
           pendingInject = "[预算预警] 本轮步数或 token 预算即将耗尽。请立即停止探索性工具调用，把你已经得到的结论按任务要求写入文件（或落盘当前最好结果）后再给出最终回答；尚未产出文件时不要直接宣告完成。";
         }
 
-        // 2) PRE_STEP Hook（可阻断 / 可注入上下文）
         const preStep = await this.deps.hooks.fire({
           point: HookPoint.PreStep, sessionId: session.id, turn, step,
           data: { messagesCount: session.messages().length },
@@ -170,7 +168,6 @@ export class AgentLoop {
           break;
         }
 
-        // 3) 上下文组装 + 预算压缩（每步从 Trajectory 重建，单一数据源）
         const allowed = preset.tools;
         const tools: ToolSchema[] = this.deps.registry.schemas(allowed);
         const injectForStep = pendingInject;
@@ -208,7 +205,6 @@ export class AgentLoop {
           ...compacted.messages,
         ];
 
-        // 4) 模型请求（流式 + 可取消）
         let response;
         try {
           response = await this.deps.provider.complete({
@@ -287,7 +283,6 @@ export class AgentLoop {
 
         hadToolCalls = true;
 
-        // 6) 死循环检测（advisory 策略：软警告 + 注入纠错提示，不直接终止）
         const loopVerdict = this.deps.guards.recordToolCalls(state, response.toolCalls);
         if (!loopVerdict.ok) {
           this.record(opts, {
@@ -314,7 +309,6 @@ export class AgentLoop {
           payload: { calls: response.toolCalls },
         });
 
-        // 7) 权限检查 + HITL 审批
         const permitted: ToolCall[] = [];
         for (const call of response.toolCalls) {
           const def = this.deps.registry.get(call.name);
@@ -350,7 +344,6 @@ export class AgentLoop {
           permitted.push(call);
         }
 
-        // 8) 工具执行（并发上限 + 超时 + 结果归一，结果由 ToolRuntime 记录）
         if (permitted.length > 0) {
           toolCallCount += permitted.length;
           const ctx: Omit<ToolContext, "callId"> = {
@@ -375,7 +368,6 @@ export class AgentLoop {
           }
         }
 
-        // 9) POST_STEP
         await this.deps.hooks.fire({
           point: HookPoint.PostStep, sessionId: session.id, turn, step,
           data: { toolCalls: response.toolCalls.length, tokens: totalUsage.totalTokens },

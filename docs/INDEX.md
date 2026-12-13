@@ -36,6 +36,8 @@
 | [docs/WORKBUDDY-CLONE-DESIGN.md](./WORKBUDDY-CLONE-DESIGN.md) | **WorkBuddy 工作台复刻（v2.40.0）**：以复刻为缺席检测探针，对照 WorkBuddy 四区界面发现"有输入无产物视图"缺口，反向改进 harness 产物账本（projectArtifacts 单一事实源）+ 前端概览/产物 Tab，诚实边界与场景映射说明 | 想看复刻如何反向驱动内核能力、产物账本怎么设计 |
 | [docs/VIDEO-GAP-DISCOVERY.md](./VIDEO-GAP-DISCOVERY.md) | **图文生成视频对照诊断（v2.41.0）**：用严格基准跑「图+文→视频」，暴露 harness 在产物账本/能力清单/grounding 三处失明，对照 WorkBuddy 一等视频工具反向改进（video_generate + 产物账本 + 媒体预览 + 缺席门禁），诚实边界 | 想看输出模态缺席如何被发现与修复、复刻驱动内核改进 |
 | [docs/ADVERSARIAL-AGENT.md](./ADVERSARIAL-AGENT.md) | **对抗 Agent（v2.42.0）**：为何两次缺席（多模态/图生视频）此前发现不了——声明驱动门禁量不出清单外刻度；正交解法=主动发起任务+外部可验证判据+监督 fail→pass，接入 runEvolve；含「对抗 agent 自己也被对抗」的判据共谋修复 | 想理解如何系统性发现未知缺席、对抗闭环如何验证真修复 |
+| [docs/REDTEAM-GENERATIVE.md](./REDTEAM-GENERATIVE.md) | **生成式红队（v2.43.0）**：手写探针库也会假收敛，改为从工具 schema+pathArgs+risk 自动推导探针，新增产物工具自动进 attack surface；覆盖度自检 + 可证伪判据 + 4/4 契约 | 想知道对抗探针如何不再靠人手写、如何防止生成器僵化 |
+| [docs/CI-ACCEPTANCE-GATE.md](./CI-ACCEPTANCE-GATE.md) | **CI 产出物验收门禁（v2.43.0）**：四次「本地绿/CI 红」根因全记录（悬空证据/本地依赖/浅克隆账本/并发抢 CPU 超时），永久防线 ci-rehearse.sh 干净 checkout 预演 | 想知道为何 CI 反复变红、提交前如何自证 CI 会绿 |
 | [docs/INDEX.md](./INDEX.md) | 本文件 | 找文档 |
 
 运行产物（非文档，但常被引用，均在 `data/`）：
