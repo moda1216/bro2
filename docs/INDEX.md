@@ -125,10 +125,15 @@ npm run meta                   # meta RSI（改进机制自身）
 npm run meta:dry               # 只诊断不写回
 npm run meta:check             # 元层写保护 / 冻结 fitness（25 项）
 
+# 对抗与发布防线
+npm run adversary              # 手写对抗探针（14 项能力本体 + 外部判据 + 监督复验）
+npm run redteam:generate       # 生成式红队：从工具 schema 自动推导探针，零缺口才 exit 0
+npm run ci:rehearse            # 推送前强制：干净 checkout 预演 CI 门禁 + 证据入库预检
+npm run budget:check           # 代码预算门禁（行数 / 文件数 / 依赖 / 测试比）
+
 # 自治推进与工程预算
 npm run auto:status            # 五战役进度 / 阻塞项 / 已用 LOC
 npm run auto:next              # 下一个任务卡（含验收标准与命中的历史教训）
-npm run budget:check           # 代码预算门禁（行数 / 文件数 / 依赖 / 测试比）
 
 # 能力基准
 npm run benchmark              # ablation + 证据阶梯 + 领先度声明
