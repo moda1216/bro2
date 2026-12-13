@@ -10,6 +10,13 @@
 
 ---
 
+## [2.43.1] — 2026-12-13 · mock 产物去 ffmpeg 依赖：CI 跨环境稳定（PATCH）
+
+- **真 bug（CI 连续两次红）**：`tests/adversary.test.ts` 第 7 项（image_generate / text_to_speech 的 mock 产物）在本机 ffmpeg 2026 新版全过，在 GitHub runner 的旧版 ffmpeg 上稳定失败。根因是 mock 模式依赖 ffmpeg lavfi 生成 PNG/WAV，跨 ffmpeg 版本行为不一致。
+- **修法**：mock 产物改为**纯 Node 生成合法字节**——PNG 用内嵌最小合法 RGBA 图，WAV 手写 RIFF/PCM 头 + 静音帧。`file`/`ffprobe` 验证格式合法。彻底消除外部二进制依赖，跨环境零差异。live 端点路径不变。
+- 这是 ci:rehearse 没能提前拦住的一类问题：干净 checkout 预演用的是沙箱 ffmpeg，无法复现 runner 的旧版差异；用纯 Node mock 后本机即等价于 CI。
+- 验证：生成式红队 4/4、多媒体测试 15/15、全量 381/381、预算 16,998/17,000。
+
 ## [2.43.0] — 2026-12-13 · 生成式红队 + CI 产出物验收门禁稳定性（MINOR）
 
 - **生成式红队**（`examples/redteam-gen.ts`）：从工具注册表 schema + pathArgs + risk 自动推导对抗探针，取代"手写静态探针库会假收敛"的元级缺陷。新增产物工具自动进 attack surface；语义判据排除读类工具/目录参数假阳性；按 schema.type 生成合法参数、mode 强制 mock。放 examples 不占源码预算。

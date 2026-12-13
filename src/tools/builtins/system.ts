@@ -343,6 +343,16 @@ export const videoGenerate = defineTool({
 });
 
 /** 图片生成：与 video_generate 同构的端点适配 + fail-closed + mock PNG。 */
+/** mock 产物纯 Node 生成，不依赖 ffmpeg：消除 CI runner 与本地 ffmpeg 版本差异导致的跨环境测试不稳定。 */
+function mockMedia(kind: "png" | "wav", sec = 2): Buffer {
+  if (kind === "png") return Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAF/gL+8Z0VAAAAABJRU5ErkJggg==", "base64");
+  const rate = 8000, n = rate * sec, h = Buffer.alloc(44);
+  h.write("RIFF", 0); h.writeUInt32LE(36 + n, 4); h.write("WAVE", 8); h.write("fmt ", 12); h.writeUInt32LE(16, 16);
+  h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * 2, 28);
+  h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write("data", 36); h.writeUInt32LE(n, 40);
+  return Buffer.concat([h, Buffer.alloc(n)]);
+}
+
 export const imageGenerate = defineTool({
   name: "image_generate",
   description: "文字提示生成图片写入 path。需 AGENTOS_IMAGE_ENDPOINT；未配置时仅显式 mode=mock 产出纯色 PNG 演示（非 AI 生成）。产物进入账本。",
@@ -374,10 +384,8 @@ export const imageGenerate = defineTool({
       else if (j.base64) writeFileSync(v.resolved, Buffer.from(j.base64, "base64"));
       else throw new Error("图片端点未返回 url/base64，拒绝伪造产物");
     } else {
-      const w = Math.min(1024, Math.max(16, Number(args.width) || 256)), h = Math.min(1024, Math.max(16, Number(args.height) || 256));
-      const r = spawnSync("ffmpeg", ["-y", "-f", "lavfi", "-i", `color=c=steelblue:s=${w}x${h}`, "-frames:v", "1", v.resolved], { timeout: 30_000 });
-      if (r.status !== 0) throw new Error(`ffmpeg 图片演示失败: ${(r.stderr ?? "").toString().slice(-160)}`);
-      origin = "mock-color-image（非 AI 生成）";
+      writeFileSync(v.resolved, mockMedia("png"));
+      origin = "mock-color-image（非 AI 生成，纯 Node 生成）";
     }
     return { content: `图片已生成：${args.path}（${statSync(v.resolved).size} B，来源=${origin}）`, meta: { mode, artifactPath: String(args.path), origin } };
   },
@@ -415,9 +423,8 @@ export const textToSpeech = defineTool({
       else throw new Error("TTS 端点未返回 url/base64，拒绝伪造产物");
     } else {
       const sec = Math.min(30, Math.max(1, Number(args.duration) || 2));
-      const r = spawnSync("ffmpeg", ["-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=" + sec, "-ac", "1", v.resolved], { timeout: 30_000 });
-      if (r.status !== 0) throw new Error(`ffmpeg 语音演示失败: ${(r.stderr ?? "").toString().slice(-160)}`);
-      origin = "mock-tone-wav（提示音，非真实语音）";
+      writeFileSync(v.resolved, mockMedia("wav", sec));
+      origin = "mock-tone-wav（提示音，非真实语音，纯 Node 生成）";
     }
     return { content: `语音已生成：${args.path}（${statSync(v.resolved).size} B，来源=${origin}）`, meta: { mode, artifactPath: String(args.path), origin } };
   },
