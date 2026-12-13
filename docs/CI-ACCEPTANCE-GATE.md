@@ -24,6 +24,14 @@ GitHub Actions `bro2 CI · 产出物验收门禁` = 在干净 checkout 里跑 `n
 - 超时 300s → 480s（只放宽墙钟，**不放宽任何断言**：失败仍 exit 非 0）
 - 注释写明原因，防止后人误当成"放宽标准"回退
 
+## 第五次（v2.43.1）：跨环境 ffmpeg 版本差异
+
+`ci-rehearse.sh` 干净 checkout 预演全绿、推送后 CI 仍连续两次红（run `49091195696` / `49096981151`），失败的都是同一个测试：`adversary.test.ts` 第 7 项（image_generate / text_to_speech 的 mock 产物）。
+
+- **根因**：mock 模式用 ffmpeg lavfi 生成 PNG/WAV。沙箱 ffmpeg 是 2026 新版（N-124111），GitHub runner 是 Ubuntu 旧版 ffmpeg——跨版本行为不一致，本机稳定过、CI 稳定败。
+- **修法**：mock 产物改为**纯 Node 生成合法字节**（PNG 内嵌最小 RGBA 图、WAV 手写 RIFF/PCM 头 + 静音帧），`file`/`ffprobe` 验证格式合法。彻底去掉外部二进制依赖，零跨环境差异。live 端点路径不变。
+- **关键教训**：`ci-rehearse.sh` 用沙箱工具链，能抓"证据未入库 / 本地目录依赖 / 账本浅克隆"，但**抓不到"另一台机器的旧版依赖"**。这类问题的根治不是把环境模拟得更像，而是消除环境依赖本身。
+
 ## 永久防线：`ci-rehearse.sh`
 
 `scripts/ci-rehearse.sh`（`npm run ci:rehearse`）：**提交后、推送前**，在干净 worktree（只含 git 追踪文件 + 完整历史）里跑与 CI 完全相同的 `npm run project:status`，并预检关键证据的 `git ls-files` 入库状态。绿了才允许推送。
