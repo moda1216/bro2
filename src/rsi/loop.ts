@@ -47,6 +47,8 @@ export interface EvolveOptions {
   /** 账本 / 报告隔离目录，供 meta RSI 影子评测使用，避免污染真实只增账本。 */
   scratchDir?: string;
   onProgress?: (line: string) => void;
+  /** 对抗探针：每代进化前调用，返回本代新发现的缺口数（0=对抗侧无缺席）。 */
+  adversarialProbes?: () => Promise<number> | number;
 }
 
 async function evaluate(root: string, state: EvolvableState, tasks: EvalTask[]): Promise<EvalReport> {
@@ -178,7 +180,11 @@ export async function runEvolve(options: EvolveOptions): Promise<EvolveReport> {
       evidenceLimit: meta.evidenceLimit,
       policyRule: meta.policyRule,
     });
+    // 对抗 agent：进化每代前主动探测缺席，缺口数与失败信号并列记录，参与账本与报告。
+    const adversarialGaps = options.adversarialProbes ? await options.adversarialProbes() : 0;
+    if (adversarialGaps > 0) say(`  [对抗] 本代探测到 ${adversarialGaps} 个缺口（清单外缺席）`);
     const rec: GenerationRecord = {
+      adversarialGaps,
       generation: gen,
       signals: signals.map((s) => ({ kind: s.kind, count: s.count, taskIds: s.taskIds })),
       candidates: 0,

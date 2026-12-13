@@ -97,6 +97,8 @@ export interface GenerationRecord {
   holdoutBefore: number;
   holdoutAfter: number;
   decision: string;
+  /** 对抗 agent 本代探测到的清单外缺口数（可选，兼容旧报告）。 */
+  adversarialGaps?: number;
 }
 
 export interface IntegritySnapshot {

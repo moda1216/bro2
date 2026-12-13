@@ -35,6 +35,7 @@
 | [docs/CAPABILITY-GAP-DISCOVERY.md](./CAPABILITY-GAP-DISCOVERY.md) | **缺席检测（v2.38.0）**：为何"多模态缺失约 36 版无人发现"——三层根因（目标函数/冻结尺子维度/bug-hunting 审视）、两道新门禁（capability:check 应有能力盘点 + ledger:freshness 账本新鲜度）、四镜头审视协议 | 想理解检查机制的盲区、如何做能力完备性盘点 |
 | [docs/WORKBUDDY-CLONE-DESIGN.md](./WORKBUDDY-CLONE-DESIGN.md) | **WorkBuddy 工作台复刻（v2.40.0）**：以复刻为缺席检测探针，对照 WorkBuddy 四区界面发现"有输入无产物视图"缺口，反向改进 harness 产物账本（projectArtifacts 单一事实源）+ 前端概览/产物 Tab，诚实边界与场景映射说明 | 想看复刻如何反向驱动内核能力、产物账本怎么设计 |
 | [docs/VIDEO-GAP-DISCOVERY.md](./VIDEO-GAP-DISCOVERY.md) | **图文生成视频对照诊断（v2.41.0）**：用严格基准跑「图+文→视频」，暴露 harness 在产物账本/能力清单/grounding 三处失明，对照 WorkBuddy 一等视频工具反向改进（video_generate + 产物账本 + 媒体预览 + 缺席门禁），诚实边界 | 想看输出模态缺席如何被发现与修复、复刻驱动内核改进 |
+| [docs/ADVERSARIAL-AGENT.md](./ADVERSARIAL-AGENT.md) | **对抗 Agent（v2.42.0）**：为何两次缺席（多模态/图生视频）此前发现不了——声明驱动门禁量不出清单外刻度；正交解法=主动发起任务+外部可验证判据+监督 fail→pass，接入 runEvolve；含「对抗 agent 自己也被对抗」的判据共谋修复 | 想理解如何系统性发现未知缺席、对抗闭环如何验证真修复 |
 | [docs/INDEX.md](./INDEX.md) | 本文件 | 找文档 |
 
 运行产物（非文档，但常被引用，均在 `data/`）：

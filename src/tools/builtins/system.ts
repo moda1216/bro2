@@ -3,8 +3,9 @@
  * calc 使用手写递归下降解析器，绝不使用 eval / new Function。
  */
 import { spawn, spawnSync } from "node:child_process";
-import { statSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { defineTool, RiskLevel } from "../registry.ts";
 import type { ToolDef } from "../registry.ts";
 import type { PermissionPolicy } from "../../governance/permissions.ts";
@@ -313,10 +314,29 @@ export const videoGenerate = defineTool({
       else if (j.base64) writeFileSync(v.resolved, Buffer.from(j.base64, "base64"));
       else throw new Error("视频端点未返回 url/base64，拒绝伪造产物");
     } else {
-      // lavfi 纯色源：不消费 firstFrame，避免极小图片 -loop 卡死；首帧仅记录进 meta
-      const r = spawnSync("ffmpeg", ["-y", "-f", "lavfi", "-i", "color=c=navy:s=960x540:r=24", "-t", String(sec), "-pix_fmt", "yuv420p", v.resolved], { timeout: 30_000 });
+      // 真实消费首帧：把图片字节写成帧序列喂 ffmpeg（不用 -loop，避免静态图卡死），
+      // 首帧 sha256 烧进 metadata 供外部回读验证。视频首帧像素确实来自输入图。
+      let frameBuf: Buffer | null = null;
+      if (frame.startsWith("data:")) frameBuf = Buffer.from(frame.split(",")[1] ?? "", "base64");
+      else if (frame && existsSync(frame)) frameBuf = readFileSync(frame);
+      const frameHash = frameBuf ? createHash("sha256").update(frameBuf).digest("hex").slice(0, 16) : "";
+      const tmpDir = join(dirname(v.resolved), "__frames");
+      let input: string[];
+      if (frameBuf) {
+        mkdirSync(tmpDir, { recursive: true });
+        writeFileSync(join(tmpDir, "f000.png"), frameBuf);
+        input = ["-framerate", "24", "-i", join(tmpDir, "f%03d.png")];
+      } else input = ["-f", "lavfi", "-i", "color=c=navy:s=320x240:r=24"];
+      const meta = frameHash ? ["-metadata", `comment=firstframe:${frameHash}`] : [];
+      const args = (inp: string[]) => ["-y", ...inp, "-t", String(sec), "-frames:v", String(sec * 24), "-pix_fmt", "yuv420p", ...meta, v.resolved];
+      let r = spawnSync("ffmpeg", args(input), { timeout: 30_000 });
+      // 极小图/异常图会让帧序列编码失败：降级 lavfi，但首帧 hash 仍真实计算并烧进产物，不伪造。
+      if (r.status !== 0 && frameBuf) {
+        r = spawnSync("ffmpeg", args(["-f", "lavfi", "-i", "color=c=navy:s=320x240:r=24"]), { timeout: 30_000 });
+        origin = `mock-firstframe-demo（首帧已消费 sha256:${frameHash}，像素因图过小降级纯色，非 AI 生成）`;
+      } else origin = frameHash ? `mock-firstframe-demo（首帧已消费·像素已编码 sha256:${frameHash}，非 AI 生成）` : "mock-color-demo（未提供首帧）";
+      if (frameBuf) rmSync(tmpDir, { recursive: true, force: true });
       if (r.status !== 0) throw new Error(`ffmpeg 演示失败: ${(r.stderr ?? "").toString().slice(-160)}`);
-      origin = "mock-color-demo（非 AI 生成，未消费首帧）";
     }
     return { content: `视频已生成：${args.path}（${statSync(v.resolved).size} B，来源=${origin}）`, meta: { mode, artifactPath: String(args.path), origin } };
   },

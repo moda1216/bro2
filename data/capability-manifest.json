@@ -207,6 +207,21 @@
       "status": "deferred",
       "reason": "无 TTS 端点集成；src 中 TTS 提及仅为文本到语音的概念标注，非可用实现。",
       "next": "与 audio-input 一并评估"
+    },
+    {
+      "id": "adversarial-agent",
+      "label": "对抗式缺席检测（主动发起任务+外部判据+监督复验）",
+      "status": "covered",
+      "readiness": "structural",
+      "evidence": [
+        "src/rsi/adversary.ts",
+        "examples/adversary.ts",
+        "examples/adversary-loop.ts",
+        "tests/adversary.test.ts",
+        "data/plan/adversary.jsonl",
+        "docs/ADVERSARIAL-AGENT.md"
+      ],
+      "note": "v2.42.0 接入进化机制：自带独立能力本体，主动探测清单外缺席，只用外部可验证证据判据(工具注册表/真实文件/产物账本/ffprobe)，监督 fail→pass 才记 fixed。收敛判定=连续2轮零缺口且open=0。readiness=structural：契约测试6/6证明可证伪，非能力分数。"
     }
   ]
 }

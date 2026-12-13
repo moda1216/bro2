@@ -260,6 +260,13 @@ else if (flags.mode === "evolve") {
     dryRun: flags.dryRun,
     reset: flags.reset,
     ...(flags.generations ? { generations: flags.generations } : {}),
+    // 对抗 agent 接入进化：每代读取红队账本 open 缺口数，作为清单外缺席的信号。
+    adversarialProbes: async () => {
+      const { readGaps } = await import("../src/rsi/adversary.ts");
+      const latest = new Map<string, { status: string }>();
+      for (const g of readGaps(ROOT)) latest.set(g.probeId, g);
+      return [...latest.values()].filter((g) => g.status === "open").length;
+    },
     onProgress: (line) => { if (!flags.json && !flags.quiet) process.stdout.write(line + "\n"); },
   });
   if (flags.json) process.stdout.write(JSON.stringify(report, null, 2) + "\n");

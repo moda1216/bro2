@@ -6,6 +6,8 @@ export {
 } from "./meta.ts";
 export type { MetaOptions, MetaReport, MetaPatch, MetaCheck, MetaRoundRecord } from "./meta.ts";
 export type { EvolveOptions } from "./loop.ts";
+export { runProbe, supervise, appendGap, readGaps, adversaryLedgerPath } from "./adversary.ts";
+export type { AdversarialProbe, ProbeVerdict, Gap } from "./adversary.ts";
 export { Ledger, IncidentLog, metaPatch, genesisPatch } from "./ledger.ts";
 export type { OperatorStats } from "./ledger.ts";
 export {

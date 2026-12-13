@@ -66,7 +66,7 @@ test("mock 显式声明生成真实文件，进入产物账本且 MIME 为 video
   assert.equal(arts[0]!.missing, false);
   assert.equal(arts[0]!.path, "clip.mp4");
   const results = s.trajectory.ofType(EventType.ToolResult);
-  assert.ok(JSON.stringify(results).includes("mock-color-demo"), "mock 来源必须显式标注，不冒充 AI 生成");
+  assert.match(JSON.stringify(results), /mock-.*非 AI 生成/, "mock 来源必须显式标注，不冒充 AI 生成");
 });
 
 test("HTTP 产物内容端点返回视频字节，并硬拦截路径越界", { skip: !HAS_FFMPEG }, async (t) => {

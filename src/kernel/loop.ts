@@ -259,7 +259,9 @@ export class AgentLoop {
 
         // 5) 无工具调用 → 终答（接地策略在此拦截臆造）
         if (response.toolCalls.length === 0) {
-          const noEvidence = hadToolCalls && !hadSuccess;
+          // 无证据有两种：工具全失败，或零工具却声称执行了写/删动作（臆造产物）。
+          const claimsAction = /(已|已经|完成|成功).{0,12}(写入|创建|生成|删除|保存)|(写入|创建|生成|删除|保存).{0,8}(成功|完成|了)/.test(response.content);
+          const noEvidence = (hadToolCalls && !hadSuccess) || (!hadToolCalls && claimsAction);
           if (
             this.deps.policy.grounding === "require-evidence" &&
             noEvidence &&
