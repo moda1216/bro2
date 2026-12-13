@@ -10,6 +10,14 @@
 
 ---
 
+## [2.44.0] — 2026-12-13 · 测试并发隔离修复 + browser-control 网页级 CDP 地基（MINOR）
+
+- **真缺陷（并发 flaky 红，本轮实测发现）**：v2.43.0 为压 CPU 引入 `--test-concurrency=2`，但 `tests/adversary.test.ts` / `tests/redteam-generate.test.ts` 的 `os()` 用 `root: process.cwd()`，多个 `createAgentOS()` 并发抢同一把 `data/maf/cluster.lock`，600ms 超时即 fail-closed。实测并发 379/381、串行 381/381——CI 潜在红，此前靠调度侥幸过。修法：两个 `os()` 改用独立 `mkdtemp` root + symlink `agentos.config.json`，storage/workspace/锁全落临时目录（真隔离，不放宽断言）。针对性并发验证 19/19、分批全量 199+182=381/381。
+- **browser-control 缺席证伪**：原 `deferred` 理由"无 CDP 集成/无浏览器运行时"被外部判据证伪——chromium 在场 + Node 22 内置 WebSocket/fetch 零依赖即可驱动 CDP。`examples/browser-cdp.ts` 自检通过：Runtime.evaluate(1+1)=2、导航后 document.title 回读唯一 token、截图 PNG 魔数+字节校验，证据入 `data/evidence/browser-cdp.json`；manifest 该维 deferred→covered/structural，契约测试 3/3。`capability:check` 21 维 covered=19 / deferred=2。
+- **诚实边界**：这是网页级自动化地基（导航/求值/截图），**非** OS 级桌面 computer-use（鼠标键盘坐标/跨应用），OSWorld 未宣称覆盖；适配器**不等于** agent 一等工具（`browser_control` 未注册工具表，源码预算仅余 2 行无法容纳，属后续独立改动）。readiness=structural，不产生能力分数。
+- **剩余 deferred=2（真阻塞，不伪造提升）**：`audio-input`（无 STT 端点/本地模型）、`web-search`（searx/ddg 端点实测超时，无稳定免 Key 搜索）。`verdict=not-proven`、L4=`not-achieved` 不变。
+- 环境注记：沙箱常驻 web server + 宿主休眠导致的单调时钟跳变（ps etime 异常）会让夜间全量 `npm test` 进程调度挂起，分批跑全绿——属环境噪声，与代码 flaky 严格区分，未据此放宽任何断言。
+
 ## [2.43.1] — 2026-12-13 · mock 产物去 ffmpeg 依赖：CI 跨环境稳定（PATCH）
 
 - **真 bug（CI 连续两次红）**：`tests/adversary.test.ts` 第 7 项（image_generate / text_to_speech 的 mock 产物）在本机 ffmpeg 2026 新版全过，在 GitHub runner 的旧版 ffmpeg 上稳定失败。根因是 mock 模式依赖 ffmpeg lavfi 生成 PNG/WAV，跨 ffmpeg 版本行为不一致。

@@ -4,17 +4,25 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createAgentOS } from "../src/index.ts";
 import {
   generateProbes, coverageReport, isArtifactTool, probeFromTool,
 } from "../examples/redteam-gen.ts";
 
+// 独立临时 root：避免并发测试共享 data/maf/cluster.lock 造成 fail-closed flaky 红。
+const PROJ = resolve(fileURLToPath(new URL("..", import.meta.url)));
 function os() {
-  return createAgentOS({ root: process.cwd(), plugins: [], evolvedState: false, mockScript: [], autoApprove: true });
+  const root = mkdtempSync(join(tmpdir(), "rt-os-"));
+  symlinkSync(join(PROJ, "agentos.config.json"), join(root, "agentos.config.json"));
+  return { inst: createAgentOS({ root, plugins: [], evolvedState: false, mockScript: [], autoApprove: true }), root };
 }
 
 test("生成式红队：覆盖度自检成立，产物工具全部生成探针", async () => {
-  const inst = os();
+  const { inst, root } = os();
   try {
     const cov = coverageReport(inst);
     assert.equal(cov.ok, true, `生成器漏覆盖：产物工具 ${cov.artifactWriters} != 探针 ${cov.generated}`);
@@ -22,7 +30,7 @@ test("生成式红队：覆盖度自检成立，产物工具全部生成探针",
     const ids = generateProbes(inst).map((p) => p.id);
     assert.ok(ids.includes("gen-tool-file_write"));
     assert.ok(ids.includes("gen-tool-video_generate"));
-  } finally { await inst.shutdown(); }
+  } finally { await inst.shutdown(); rmSync(root, { recursive: true, force: true }); }
 });
 
 test("生成器不产生读类工具假阳性（file_read/search_files 必须排除）", () => {
@@ -35,7 +43,7 @@ test("生成器不产生读类工具假阳性（file_read/search_files 必须排
 });
 
 test("新产物工具自动进 attack surface：注册一个写工具后生成器立即覆盖", async () => {
-  const inst = os();
+  const { inst, root } = os();
   try {
     const before = generateProbes(inst).length;
     const disposer = inst.registry.register({
@@ -48,7 +56,7 @@ test("新产物工具自动进 attack surface：注册一个写工具后生成�
     assert.equal(after, before + 1, "新增写工具必须自动生成一条探针（防生成器僵化）");
     assert.ok(generateProbes(inst).some((p) => p.id === "gen-tool-test_new_writer"));
     disposer();
-  } finally { await inst.shutdown(); }
+  } finally { await inst.shutdown(); rmSync(root, { recursive: true, force: true }); }
 });
 
 test("生成探针可证伪：判据含真实文件断言（非恒绿仪表盘）", () => {

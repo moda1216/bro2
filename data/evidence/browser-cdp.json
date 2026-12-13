@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-13T15:01:54.538Z",
+  "status": "structural-feasibility-proven",
+  "browser": "Google Chrome 144.0.7559.132",
+  "checks": {
+    "chromiumPresent": true,
+    "globalWebSocket": true,
+    "cdpEvalEqualsTwo": true,
+    "pageContextTokenEcho": "BROWSER-67a22d82",
+    "screenshotPngBytes": 3127
+  },
+  "boundary": "网页级自动化地基（导航/求值/截图）；非 OS 级 computer-use；非 agent 一等工具；不产生能力分数"
+}

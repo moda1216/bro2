@@ -202,10 +202,15 @@
     },
     {
       "id": "browser-control",
-      "label": "浏览器控制（computer-use）",
-      "status": "deferred",
-      "reason": "无 Playwright/CDP 驱动集成；沙箱为应用层路径白名单，非 OS 级。OSWorld 类任务需要先补隔离与真实浏览器运行时。",
-      "next": "真机 runbook 已备流程，待有 GPU/大内存环境再评"
+      "label": "浏览器控制（网页级 CDP 自动化地基）",
+      "status": "covered",
+      "readiness": "structural",
+      "evidence": [
+        "examples/browser-cdp.ts",
+        "data/evidence/browser-cdp.json"
+      ],
+      "note": "v2.44.0 对抗式缺席检测证伪原 deferred 理由：原称『无 CDP 集成/无浏览器运行时』，实测 chromium 在场(/usr/bin/chromium)+Node 22 内置 WebSocket/fetch 零依赖即可驱动 CDP。适配器 examples/browser-cdp.ts 用外部判据自检通过：Runtime.evaluate(1+1)=2、导航后 document.title 回读唯一 token、截图 PNG 魔数+字节校验，证据入 data/evidence/browser-cdp.json。诚实边界：这是网页级地基(导航/求值/截图)，非 OS 级桌面 computer-use(鼠标键盘坐标/跨应用)，OSWorld 仍未宣称覆盖；适配器不等于 agent 运行时一等工具(browser_control 未注册工具表)，一等工具化受源码预算(仅余 2 行)约束，属后续独立改动。readiness=structural，不产生能力分数。",
+      "next": "腾出源码预算后把 CDP 会话封装为 browser_control 一等工具并接产物账本；OS 级 computer-use 待真实 GUI/隔离环境另评"
     },
     {
       "id": "voice-output",

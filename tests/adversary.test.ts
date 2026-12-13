@@ -1,15 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createAgentOS } from "../src/index.ts";
 import { runProbe, supervise, readGaps, adversaryLedgerPath } from "../src/rsi/adversary.ts";
 import type { AdversarialProbe } from "../src/rsi/adversary.ts";
 
+// 每个实例用独立临时 root：storageDir/workspace/集群锁都由 root 派生（abs=resolve(root,p)）。
+// 若用 process.cwd()，并发测试（--test-concurrency=2）下多个 createAgentOS 抢同一把
+// data/maf/cluster.lock，600ms 超时 fail-closed，制造与代码无关的 flaky 红。
+const PROJ = resolve(fileURLToPath(new URL("..", import.meta.url)));
 function os() {
-  return createAgentOS({ root: process.cwd(), plugins: [], evolvedState: false, mockScript: [], autoApprove: true });
+  const root = mkdtempSync(join(tmpdir(), "adv-os-"));
+  symlinkSync(join(PROJ, "agentos.config.json"), join(root, "agentos.config.json"));
+  const inst = createAgentOS({ root, plugins: [], evolvedState: false, mockScript: [], autoApprove: true });
+  return { inst, root };
 }
+const clean = (root: string): void => rmSync(root, { recursive: true, force: true });
 
 const OK: AdversarialProbe = {
   id: "t-ok", dimension: "工具", expectation: "", task: "算 2+2",
@@ -28,35 +37,35 @@ const BAD_FILE: AdversarialProbe = {
 };
 
 test("对抗探针：真实工具调用 + 正确终答 → 通过", async () => {
-  const inst = os();
+  const { inst, root } = os();
   const ws = mkdtempSync(join(tmpdir(), "adv-t-ok-"));
   mkdirSync(join(ws, "root"), { recursive: true });
   try {
     const v = await runProbe(inst, OK, ws);
     assert.equal(v.passed, true, v.evidence);
-  } finally { rmSync(ws, { recursive: true, force: true }); await inst.shutdown(); }
+  } finally { rmSync(ws, { recursive: true, force: true }); await inst.shutdown(); clean(root); }
 });
 
 test("对抗探针：缺席工具必失败（能证伪，非恒绿）", async () => {
-  const inst = os();
+  const { inst, root } = os();
   const ws = mkdtempSync(join(tmpdir(), "adv-t-bad-"));
   mkdirSync(join(ws, "root"), { recursive: true });
   try {
     const v = await runProbe(inst, BAD_TOOL, ws);
     assert.equal(v.passed, false);
     assert.match(v.evidence, /未注册/);
-  } finally { rmSync(ws, { recursive: true, force: true }); await inst.shutdown(); }
+  } finally { rmSync(ws, { recursive: true, force: true }); await inst.shutdown(); clean(root); }
 });
 
 test("对抗探针：声称写文件但零落盘必失败（产物可验证）", async () => {
-  const inst = os();
+  const { inst, root } = os();
   const ws = mkdtempSync(join(tmpdir(), "adv-t-file-"));
   mkdirSync(join(ws, "root"), { recursive: true });
   try {
     const v = await runProbe(inst, BAD_FILE, ws);
     assert.equal(v.passed, false);
     assert.match(v.evidence, /不存在/);
-  } finally { rmSync(ws, { recursive: true, force: true }); await inst.shutdown(); }
+  } finally { rmSync(ws, { recursive: true, force: true }); await inst.shutdown(); clean(root); }
 });
 
 test("监督闸门：只有 fail→pass 才置 fixed，未改善保持 needs-work", () => {
@@ -71,14 +80,14 @@ test("证据断言：forbidEventContains 能抓声明与实现不一致", async 
   const probe: AdversarialProbe = {
     ...OK, id: "t-forbid", forbidEventContains: ["等于 4"],
   };
-  const inst = os();
+  const { inst, root } = os();
   const ws = mkdtempSync(join(tmpdir(), "adv-t-forbid-"));
   mkdirSync(join(ws, "root"), { recursive: true });
   try {
     const v = await runProbe(inst, probe, ws);
     assert.equal(v.passed, false);
     assert.match(v.evidence, /禁止标记/);
-  } finally { rmSync(ws, { recursive: true, force: true }); await inst.shutdown(); }
+  } finally { rmSync(ws, { recursive: true, force: true }); await inst.shutdown(); clean(root); }
 });
 
 test("外部命令判据：ffprobe 读不到 hash 必失败（独立证据，非我方字符串）", async () => {
@@ -86,18 +95,18 @@ test("外部命令判据：ffprobe 读不到 hash 必失败（独立证据，非
     ...OK, id: "t-cmd",
     expectCommand: { cmd: "ffprobe", args: ["-v", "error", "-show_entries", "format_tags=comment", "-of", "default=nw=1", "{WS}/missing.mp4"], contains: ["HASH-XYZ"] },
   };
-  const inst = os();
+  const { inst, root } = os();
   const ws = mkdtempSync(join(tmpdir(), "adv-t-cmd-"));
   mkdirSync(join(ws, "root"), { recursive: true });
   try {
     const v = await runProbe(inst, probe, ws);
     assert.equal(v.passed, false);
     assert.match(v.evidence, /外部判据/);
-  } finally { rmSync(ws, { recursive: true, force: true }); await inst.shutdown(); }
+  } finally { rmSync(ws, { recursive: true, force: true }); await inst.shutdown(); clean(root); }
 });
 
 test("对抗补齐：image_generate 与 text_to_speech 产出真实文件且进产物账本", async () => {
-  const inst = os();
+  const { inst, root } = os();
   const ws = mkdtempSync(join(tmpdir(), "adv-media-"));
   mkdirSync(join(ws, "root"), { recursive: true });
   try {
@@ -113,5 +122,5 @@ test("对抗补齐：image_generate 与 text_to_speech 产出真实文件且进�
     };
     assert.equal((await runProbe(inst, p1, ws)).passed, true);
     assert.equal((await runProbe(inst, p2, ws)).passed, true);
-  } finally { rmSync(ws, { recursive: true, force: true }); await inst.shutdown(); }
+  } finally { rmSync(ws, { recursive: true, force: true }); await inst.shutdown(); clean(root); }
 });
