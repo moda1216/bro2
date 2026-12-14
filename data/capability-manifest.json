@@ -175,10 +175,15 @@
     },
     {
       "id": "audio-input",
-      "label": "音频输入（语音转写）",
-      "status": "deferred",
-      "reason": "非文本 Agent 的核心路径；依赖 STT 服务或本地模型，当前无资源。",
-      "next": "待有 STT 端点后重新评估"
+      "label": "音频输入（本地 STT 转写地基）",
+      "status": "covered",
+      "readiness": "structural",
+      "evidence": [
+        "examples/stt-whisper.ts",
+        "data/evidence/stt-whisper.json"
+      ],
+      "note": "v2.45.0 对抗式缺席检测证伪原 deferred 理由：原称『依赖 STT 服务或本地模型，当前无资源』，实测 pip 源(腾讯镜像)可装 faster-whisper 1.2.1、模型可经 hf-mirror 下载、真实语音样本可取。适配器 examples/stt-whisper.ts 用外部判据自检通过：对 LibriSpeech dev_clean 带 ground truth 的 5 条真实语音转写，avgWER=0.093 <= 阈值 0.35，且判据可证伪(空转写 WER=1.00 不达标)；证据入 data/evidence/stt-whisper.json。诚实边界：tiny 模型 WER≈9% 只证伪『不可用』、非质量达标，生产需更大模型或正式 STT 端点；非 agent 一等工具(audio_transcribe 未注册工具表)；依赖外部 Python 包与模型下载，缺资源即 fail-closed。readiness=structural，不产生能力分数。",
+      "next": "腾出源码预算后把 faster-whisper 封装为 audio_transcribe 一等工具并接产物账本；质量达标需换更大模型或正式 STT 端点"
     },
     {
       "id": "image-generation",
@@ -195,10 +200,15 @@
     },
     {
       "id": "web-search",
-      "label": "联网搜索（实时信息检索）",
-      "status": "deferred",
-      "reason": "内置 http_get 工具可取指定 URL，但没有搜索引擎式的查询-检索-引用链路；无稳定免 Key 搜索端点。",
-      "next": "评估 SearxNG 公共实例或免 Key 搜索 API 后登记"
+      "label": "联网搜索（免 Key 查询-检索-解析地基）",
+      "status": "covered",
+      "readiness": "structural",
+      "evidence": [
+        "examples/web-search.ts",
+        "data/evidence/web-search.json"
+      ],
+      "note": "v2.45.0 对抗式缺席检测证伪原 deferred 理由：原称『无稳定免 Key 搜索端点』，实测 bing.com/search 免 Key 可达(200/~107KB)。适配器 examples/web-search.ts 用外部判据自检通过：解析 b_algo 得到 10 条 title+绝对 url、10/10 与查询主题相关，且判据可证伪(乱码查询 topical=0/10，未继承原主题)；证据入 data/evidence/web-search.json。诚实边界：解析依赖 b_algo HTML 结构，搜索引擎改版即 fail-closed；无排序质量/去重/引用规范保证，生产应接正式搜索 API；非 agent 一等工具(web_search 未注册工具表)。readiness=structural，不产生能力分数。",
+      "next": "腾出源码预算后把搜索封装为 web_search 一等工具并接引用链；生产应接正式搜索 API 以获得排序质量与稳定性"
     },
     {
       "id": "browser-control",

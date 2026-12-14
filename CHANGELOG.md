@@ -10,6 +10,14 @@
 
 ---
 
+## [2.45.0] — 2026-12-14 · 剩余 2 个 deferred 全部证伪：STT + 免 Key 搜索地基（MINOR）
+
+- **audio-input 缺席证伪**：原 `deferred` 理由"依赖 STT 服务或本地模型，当前无资源"被实测证伪——pip 源（腾讯镜像）可装 `faster-whisper 1.2.1`、模型可经 hf-mirror 下载、真实语音样本可取。`examples/stt-whisper.ts` 用**带 ground truth 的外部判据**自检通过：对 LibriSpeech dev_clean 5 条真实语音转写 `avgWER=0.093 ≤ 0.35`，且判据内置反向自检（空转写 WER=1.00 不达标，证明非恒绿）。证据入 `data/evidence/stt-whisper.json`。
+- **web-search 缺席证伪**：原 `deferred` 理由"无稳定免 Key 搜索端点"被实测证伪——`bing.com/search` 免 Key 可达（200/~107KB）。`examples/web-search.ts` 自检通过：解析 `b_algo` 得 10 条 title+绝对 url、10/10 与查询主题相关，且判据内置反向自检（乱码查询 topical=0/10，未继承原主题）。证据入 `data/evidence/web-search.json`。
+- **能力盘点首次全覆盖**：`capability:check` 21 维 **covered=21 / gap=0 / deferred=0**。契约测试 `tests/capability-adapters.test.ts` 5/5（含"防恒绿"断言：适配器源码必须保留外部判据、fail-closed 退出码、样本自下载可复现）。
+- **诚实边界（不伪造提升）**：两项均 `readiness=structural`，不产生能力分数，且**均非 agent 一等工具**（`audio_transcribe` / `web_search` 未注册工具表，源码预算仅余 2 行）。STT 用 tiny 模型 WER≈9% 只证伪"不可用"、**非质量达标**，生产需更大模型或正式端点；web-search 解析依赖 `b_algo` HTML 结构，搜索引擎改版即 fail-closed，无排序质量/去重/引用规范保证。`live-verified` 仍为 2/21（text-chat、tool-calling），structural=19，`verdict=not-proven`、L4=`not-achieved` **不变**。
+- **方法论沉淀**：deferred 的 `reason` 必须写清"什么前提成立时可补"，而非只写"现在为什么不行"——本轮两项理由都只在登记那一刻为真。端点可用性是时变的（本轮 api.github 由 200 变 403、wikipedia/pypi 直连超时，而 hf-mirror/modelscope/腾讯 pip 镜像/bing 仍可达），重探测须**换源**而非原样重试。
+
 ## [2.44.0] — 2026-12-13 · 测试并发隔离修复 + browser-control 网页级 CDP 地基（MINOR）
 
 - **真缺陷（并发 flaky 红，本轮实测发现）**：v2.43.0 为压 CPU 引入 `--test-concurrency=2`，但 `tests/adversary.test.ts` / `tests/redteam-generate.test.ts` 的 `os()` 用 `root: process.cwd()`，多个 `createAgentOS()` 并发抢同一把 `data/maf/cluster.lock`，600ms 超时即 fail-closed。实测并发 379/381、串行 381/381——CI 潜在红，此前靠调度侥幸过。修法：两个 `os()` 改用独立 `mkdtemp` root + symlink `agentos.config.json`，storage/workspace/锁全落临时目录（真隔离，不放宽断言）。针对性并发验证 19/19、分批全量 199+182=381/381。

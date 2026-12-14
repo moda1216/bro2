@@ -1,0 +1,40 @@
+{
+  "at": "2026-12-14T03:54:37.011Z",
+  "status": "structural-feasibility-proven",
+  "endpoint": "https://www.bing.com/search",
+  "checks": {
+    "keylessReachable": true,
+    "responseBytes": 106997,
+    "parsedResults": 10,
+    "minResultsRequired": 5,
+    "topicalHits": 10,
+    "uniqueTokenEchoObserved": false,
+    "falsifiableJunkQuery": {
+      "parsed": 10,
+      "topical": 0
+    }
+  },
+  "sampleHits": [
+    {
+      "title": "LangGraph - LangChain 框架",
+      "url": "https://langgraph.com.cn/index.html"
+    },
+    {
+      "title": "LangGraph: Agent Orchestration Framework for Reliable AI …",
+      "url": "https://www.langchain.com/langgraph"
+    },
+    {
+      "title": "LangGraph - 构建有状态智能体的编排框架",
+      "url": "https://langgraph.aiproducthub.cn/"
+    },
+    {
+      "title": "LangGraph 入门教程 | 菜鸟教程",
+      "url": "https://www.runoob.com/ai-agent/langgraph-quick-start.html"
+    },
+    {
+      "title": "LangGraph完整教程（2026版）构建智能Agent工作流，掌握 ...",
+      "url": "https://blog.csdn.net/jennycisp/article/details/159205664"
+    }
+  ],
+  "boundary": "免 Key 搜索可行性地基（查询-检索-解析-引用）；非 agent 一等工具（web_search 未注册工具表）；解析依赖 b_algo HTML 结构，改版即 fail-closed；无排序质量/去重/引用规范保证；不产生能力分数"
+}

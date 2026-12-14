@@ -1,0 +1,49 @@
+{
+  "at": "2026-12-14T03:55:22.907Z",
+  "status": "structural-feasibility-proven",
+  "python": "PY 3.11.1 FW 1.2.1",
+  "checks": {
+    "fasterWhisperImportable": true,
+    "modelLoaded": "tiny/int8",
+    "modelLoadSeconds": 1.8,
+    "groundTruthDataset": "librispeech_asr_dummy/validation",
+    "datasetRows": 73,
+    "transcribedSamples": 5,
+    "avgWer": 0.093,
+    "werThreshold": 0.35,
+    "criterionFalsifiable": true
+  },
+  "samples": [
+    {
+      "id": "1272-128104-0000",
+      "ref": "MISTER QUILTER IS THE APOSTLE OF THE MIDDLE CLASSES AND WE ARE GLAD TO WELCOME HIS GOSPEL",
+      "hyp": "Mr. Kilder is the apostle of the middle classes and we are glad to welcome his gospel.",
+      "wer": 0.118
+    },
+    {
+      "id": "1272-128104-0001",
+      "ref": "NOR IS MISTER QUILTER'S MANNER LESS INTERESTING THAN HIS MATTER",
+      "hyp": "Nor is Mr. Quilters' manner less interesting than his matter.",
+      "wer": 0.1
+    },
+    {
+      "id": "1272-128104-0002",
+      "ref": "HE TELLS US THAT AT THIS FESTIVE SEASON OF THE YEAR WITH CHRISTMAS AND ROAST BEEF LOOMING BEFORE US SIMILES DRAWN FROM EATING AND ITS RESULTS OCCUR MOST READILY TO THE MIND",
+      "hyp": "He tells us that at this festive season of the year, with Christmas and roast beef looming before us, similarly drawn from eating and its results occur most readily to the mind.",
+      "wer": 0.031
+    },
+    {
+      "id": "1272-128104-0003",
+      "ref": "HE HAS GRAVE DOUBTS WHETHER SIR FREDERICK LEIGHTON'S WORK IS REALLY GREEK AFTER ALL AND CAN DISCOVER IN IT BUT LITTLE OF ROCKY ITHACA",
+      "hyp": "He has grave doubts whether Sir Frederick Layton's work is really Greek after all and can discover in it but little of Rocky Ithaca.",
+      "wer": 0.042
+    },
+    {
+      "id": "1272-128104-0004",
+      "ref": "LINNELL'S PICTURES ARE A SORT OF UP GUARDS AND AT EM PAINTINGS AND MASON'S EXQUISITE IDYLLS ARE AS NATIONAL AS A JINGO POEM MISTER BIRKET FOSTER'S LANDSCAPES SMILE AT ONE MUCH IN THE SAME WAY THAT MISTER CARKER USED TO FLASH HIS TEETH AND MISTER JOHN COLLIER GIVES HIS SITTER A CHEERFUL SLAP ON THE BACK BEFORE HE SAYS LIKE A SHAMPOOER IN A TURKISH BATH NEXT MAN",
+      "hyp": "Lennils, pictures are a sort of upguards and atom paintings, and Mason's exquisite itals are as national as a jingo poem. Mr. Birkut Foster's landscapes smile at one much in the same way that Mr. Carker used to flash his teeth. And Mr. John Coddyer gives his sitter a cheerful slap on the back before he says, like a shampooer and a turkish bath. Next man!",
+      "wer": 0.176
+    }
+  ],
+  "boundary": "本地 STT 可行性地基（tiny 模型 WER≈9%，仅证伪『不可用』，非质量达标）；非 agent 一等工具（audio_transcribe 未注册工具表）；依赖外部 Python 包与模型下载，缺资源即 fail-closed；不产生能力分数"
+}
