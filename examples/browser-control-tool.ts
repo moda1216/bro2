@@ -105,10 +105,18 @@ export async function browserAction(
   action: string,
   args: { url?: string; expression?: string; path?: string } = {},
 ): Promise<BrowserActionResult> {
+  // 参数校验必须在启动浏览器之前：参数错误不依赖运行环境（无 chromium 时也该报参数错）
+  const url = String(args.url ?? "").trim();
+  const expr = String(args.expression ?? "").trim();
+  if (action === "navigate" && !/^https?:\/\/|^data:/.test(url)) throw new Error("url 必须以 http(s):// 或 data: 开头");
+  if (action === "evaluate" && !expr) throw new Error("expression 不能为空");
+  if (!["navigate", "evaluate", "screenshot", "close"].includes(action)) {
+    throw new Error(`未知 action: ${action}（支持 navigate|evaluate|screenshot|close）`);
+  }
+  if (action === "close") { closeBrowserSession(); return { action, detail: "浏览器会话已关闭" }; }
+
   const cdp = await ensureSession();
   if (action === "navigate") {
-    const url = String(args.url ?? "").trim();
-    if (!/^https?:\/\/|^data:/.test(url)) throw new Error("url 必须以 http(s):// 或 data: 开头");
     await cdp.call("Page.enable");
     await cdp.call("Page.navigate", { url });
     await sleep(500);
@@ -117,8 +125,6 @@ export async function browserAction(
     return { action, detail: `已导航到 ${url}，页面标题「${title}」` };
   }
   if (action === "evaluate") {
-    const expr = String(args.expression ?? "").trim();
-    if (!expr) throw new Error("expression 不能为空");
     const r = await cdp.call("Runtime.evaluate", { expression: expr, returnByValue: true });
     const res = r.result as { value?: unknown; description?: string } | undefined;
     if (res?.description && res.value === undefined) throw new Error(`求值失败：${res.description}`);
@@ -136,8 +142,7 @@ export async function browserAction(
     writeFileSync(abs, buf);
     return { action, detail: `截图已保存到 ${abs}`, path: abs, bytes: buf.length };
   }
-  if (action === "close") { closeBrowserSession(); return { action, detail: "浏览器会话已关闭" }; }
-  throw new Error(`未知 action: ${action}（支持 navigate|evaluate|screenshot|close）`);
+  throw new Error(`未知 action: ${action}`); // 不可达：上方已校验
 }
 
 export const browserControlTool: ToolDef<{
