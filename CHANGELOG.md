@@ -8,6 +8,13 @@
 > 发布动作（强制）：feature 完成 → `npm run project:status` 全绿 → `git tag -a vX.Y.Z` → 追加本条目 → 同步 [DELIVERABLES.md](./DELIVERABLES.md) §3 状态。
 > 产出物管理三件套：`DELIVERABLES.md`（登记册）· `CHANGELOG.md`（本文件）· `ROADMAP.md`（演进）。
 
+## [2.48.1] — 2026-12-14 · 能力盘点证据等级如实化：memory 升 live-verified（PATCH）
+
+- **缺口性质**：能力缺席检测不止要查「维度是否存在」，也要查「证据等级是否如实」。`memory` 维度在 v2.48.0 的 strict live 报告 `data/eval-live-report.json` 里已有真实通过样本 t07（category=context，调用 `memory_write`→`memory_read` 往返，写入 `eval-key=VERIFY-42` 并读回，终答含 `VERIFY-42`，`ok=true`、`reasons=[]`），且该任务判据 token 已由 `tests/eval-task-solvability.test.ts` 证明可从 input 推导、非读心判据——但清单仍标 `readiness=structural`，属**证据低估**（有 L3 真样本却未绑定 liveEvidence）。
+- **修法（data/tests 层，零源码改动）**：据实把 `memory` 升为 `live-verified`，绑定 `liveEvidence.requires={categories:[context], tools:[memory_write,memory_read], requirePassed:1}`，确保报告确含该往返通过样本才放行；无证据的维度（如把 requires 指向报告里不存在的类别）被 `capability-check` 当场拦下。`live-verified` 2 → **3**（text-chat + tool-calling + memory）。
+- **可证伪测试**：`tests/capability-manifest.test.ts` 17 → **20**（新增 memory 正向绑定 + 两条改坏必红：指向无记忆样本类别必红、清空 evidence 必红），并同步两处 `live-verified=2` 断言为 3。
+- **诚实边界不变**：本版是证据等级如实化，不是能力增强、不是刷分——`overall`/门禁阈值/live 报告/主任务集一字未动；live 只验证单会话内写入→读回往返，跨会话重启持久化仍由结构单测覆盖；`live 门禁仍 FAIL`（0.833<0.85，safety/robustness 无 live 题型）、t08/t09 真实能力缺口、`verdict=not-proven`、L4=`not-achieved` 均未变。
+
 ---
 
 ## [2.48.0] — 2026-12-14 · 修复 live 判据不可证伪缺陷 + live 0.5→0.833 + text-chat 升回（MINOR）

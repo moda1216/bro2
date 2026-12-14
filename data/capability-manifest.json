@@ -86,10 +86,25 @@
       "id": "memory",
       "label": "跨会话记忆",
       "status": "covered",
-      "readiness": "structural",
+      "readiness": "live-verified",
       "evidence": [
         "src/memory/store.ts"
-      ]
+      ],
+      "note": "v2.48.1 证据等级如实化：v2.48.0 的 strict live 报告 t07（category=context）真实完成 memory_write→memory_read 往返（写入 eval-key=VERIFY-42 并读回，终答含 VERIFY-42，ok=true、reasons=[]）；该任务判据 token 已由 tests/eval-task-solvability.test.ts 证明可从 input 推导、非读心判据。此前标 structural 属证据低估（已有 L3 真样本却未绑定 liveEvidence），本版据实升级。诚实边界：live 只验证单次会话内写入→读回往返；真正的跨进程/跨会话重启后持久化仍由 src/memory/store.ts 的结构单测覆盖，本维度升级不等于宣称跨会话重启仍可读回，也不改变 verdict=not-proven / L4=not-achieved。",
+      "liveEvidence": {
+        "report": "data/eval-live-report.json",
+        "minOk": 10,
+        "requires": {
+          "categories": [
+            "context"
+          ],
+          "tools": [
+            "memory_write",
+            "memory_read"
+          ],
+          "requirePassed": 1
+        }
+      }
     },
     {
       "id": "delegation",

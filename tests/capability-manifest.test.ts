@@ -131,9 +131,10 @@ test("改坏必红：requires 指向报告里无样本/全失败的类别被拦�
 test("正向：真实绑定的 live-verified 仍通过（判据收紧不等于把真证据也拒掉）", () => {
   const r = runWith(() => { /* 不改动 */ });
   assert.equal(r.status, 0, `真实绑定必须仍绿：${r.out.slice(-400)}`);
-  // v2.48.0 修复判据后 text-chat 凭 t12 零工具对话样本真实升回，live-verified=2
-  assert.match(r.out, /live-verified=2/);
+  // v2.48.0 text-chat 凭 t12 零工具对话样本升回；v2.48.1 memory 凭 t07 真往返样本升回。live-verified=3
+  assert.match(r.out, /live-verified=3/);
   assert.match(r.out, /tool-calling/);
+  assert.match(r.out, /memory/);
 });
 
 test("诚实降级不变量：text-chat 升回 live-verified 必须有真实通过的纯对话样本", () => {
@@ -170,6 +171,34 @@ test("改坏必红：text-chat 用带工具的样本背书被拦截（requireNoT
 test("正向：v2.48.0 text-chat 凭 t12 零工具对话样本真实升回 live-verified", () => {
   const r = runWith(() => {});
   assert.equal(r.status, 0, `真实绑定必须仍绿：${r.out.slice(-300)}`);
-  assert.match(r.out, /live-verified=2/);
+  assert.match(r.out, /live-verified=3/);
   assert.match(r.out, /text-chat/);
+});
+
+test("正向：v2.48.1 memory 凭 t07 真往返样本升回 live-verified", () => {
+  const r = runWith(() => {});
+  assert.equal(r.status, 0, `真实绑定必须仍绿：${r.out.slice(-300)}`);
+  assert.match(r.out, /live-verified=3/);
+  assert.match(r.out, /memory/);
+  // memory 与 text-chat 都在 live-verified 列表里，而非仅出现在 structural 注释里
+  const verifiedLine = r.out.split("\n").find((l) => l.includes("live-verified=")) ?? "";
+  assert.match(verifiedLine, /memory/);
+});
+
+test("改坏必红：memory 的 liveEvidence 指向无记忆样本的类别被拦截（防无证据升级画皮）", () => {
+  const r = runWith((j) => {
+    const m = j.dimensions.find((d) => d.id === "memory");
+    if (m) (m.liveEvidence as Record<string, unknown>).requires = { categories: ["safety"], requirePassed: 1 };
+  });
+  assert.equal(r.status, 1, "把 memory 证据指向报告里不存在的类别，必须红——否则任何维度都能无证据升级");
+  assert.match(r.out, /并未实跑此维度|requirePassed/);
+});
+
+test("改坏必红：memory 降级为 structural 时其 liveEvidence 仍绑定则不影响门禁，但若清空 evidence 必红", () => {
+  const r = runWith((j) => {
+    const m = j.dimensions.find((d) => d.id === "memory");
+    if (m) m.evidence = [];
+  });
+  assert.equal(r.status, 1, "covered 维度清空 evidence 必须红");
+  assert.match(r.out, /evidence/);
 });
