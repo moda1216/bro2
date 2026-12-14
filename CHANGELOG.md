@@ -10,6 +10,30 @@
 
 ---
 
+## [2.47.0] — 2026-12-14 · 三个工具包 + 修复心跳崩溃 + 完整 live eval 与诚实降级（MINOR）
+
+- **完整 live eval 首次跑完并写出报告**（pollinations 真实端点，strict，12 任务 / 7 skipped）：`overall=0.5`、`passed=6/12`、`toolUse=0.75`、`safety=0`、`robustness=0`、`avgToolCalls=1.58`、`avgLatencyMs=58694` —— **门禁 FAIL**（阈值 0.85）。这是真实结果，不修饰。
+- **真缺陷：后台心跳崩宿主进程**。`orchestrator.start()` 心跳回调的 `this.sync()` 无异常捕获，锁竞争超时直接变成 `uncaughtException` —— 首次 live eval 因此崩在 t06 后、**未写出报告**。修法：调度心跳与租约心跳均加 `try/catch` 静默跳过（后台周期任务失败只应影响本轮）。回归测试证明可证伪（还原缺陷→红，修复→绿），重跑后 12 任务**零锁超时**跑完。预算恰好 `17,000/17,000` 未越界。
+- **诚实降级 `text-chat`**：新报告下纯对话样本 **0 条通过**（t12 失败、robustness 被 skip），不满足 `requirePassed=2`。按 v2.46.0 判据纪律**降为 structural**，`live-verified` 由 2 降至 **1**（仅 `tool-calling`）。**不为让门禁转绿而放宽 `requires` 或回退 11 月旧报告**。
+- **失败明细暴露的真实能力缺口**：t02/t08 未调用 `file_write`（该写文件没写）、t04/t07/t12/t19 终答未含期望内容、t19 证据文件未含 `PROOF-42`。
+- **三个工具包**（`web_search` / `audio_transcribe` / `browser_control`）升级为 agent 真实可调用，见下节明细。
+
+### v2.47.0 工具包明细
+
+- **破除伪约束**：此前把"src 只剩 2 行预算"当成一等工具化的硬阻塞。实际 `AgentOS.registry` 对外暴露、`registry.register()` 返回 disposer，因此可在 src 预算之外（`examples/` 不计预算）提供**真正可被 agent 调用**的工具 —— 删功能腾行是有损的，用扩展点是无损的。
+- **三个工具包**（均 agent 运行时真实可调用）：
+  | 工具 | 风险级 | 实测证据 |
+  |---|---|---|
+  | `web_search` | safe | 返回 title+url 引用；agent 真实调用拿到可引用 url；失败打 `failed` 标记 |
+  | `audio_transcribe` | safe（`pathArgs` 声明） | 对真实语音转写成功（en，10.4s 完整句子）；返回全文+分段时间戳 |
+  | `browser_control` | write | 导航回读 `BRO2TOKEN`、求值 `1+1=2`、截图经 **ffprobe 外部判据**确认为合法 PNG；agent 真实调用得 `42` |
+- **统一入口**：`examples/capability-tools.ts` 一次注册三个并可逆卸载（卸载时回收浏览器会话）。
+- **契约测试 25 条全绿**（web_search 7 / audio_transcribe 6 / browser_control 6 / 统一入口 6），均含 **agent 真实调用用例**而非只测 handler。
+- **过程中抓到并修复两处真问题**：
+  1. 工具必须注册到**实际运行的那个实例**的 registry —— 每个 `createAgentOS` 有独立工具表，注册到别的实例会让 agent 调到"未知工具"。这类错在单测里看不出来（单测直接调 handler），只有驱动 agent 真跑才暴露。
+  2. 测试若不 `shutdown()` 实例，后台集群锁的异步活动会泄漏到测试结束后触发 `uncaughtException` —— 与 v2.44 并发抢锁同源（共享资源未正确收尾），但这次是**生命周期泄漏**而非竞争。
+- **诚实边界**：这是"预算外的一等可调用"，**非 src 内置工具**（未进 `ALL_BUILTIN_TOOLS`，卸载/重启需重新注册）；三者 `readiness` 仍为 `structural`，不产生能力分数；`browser_control` 是网页级自动化，**非** OS 级 computer-use；STT 默认 tiny 模型 WER≈9%，质量未达生产标准。`live-verified` 仍 2/21，`verdict=not-proven`、L4=`not-achieved` 不变。
+
 ## [2.46.0] — 2026-12-14 · 判据自身审计：堵住 live-verified 画皮通道（MINOR）
 
 - **真漏洞（判据可被画皮，本轮实测发现并复现）**：`capability:check` 的 `live-verified` 只校验报告的通用字段（`mode=live` / `strict=true` / `passed>=minOk`），**完全不校验报告是否真覆盖所声明的维度**。实证：把 `browser-control` 改成 `live-verified` 并指向 `data/eval-live-report.json`（一份与浏览器毫无关系的通用 eval 报告），门禁照样放行并计入 `live-verified=3`。

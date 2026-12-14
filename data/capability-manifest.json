@@ -6,23 +6,13 @@
       "id": "text-chat",
       "label": "文本对话问答",
       "status": "covered",
-      "readiness": "live-verified",
+      "readiness": "structural",
       "evidence": [
         "src/interfaces/api.ts",
         "tests/multimodal.test.ts"
       ],
-      "liveEvidence": {
-        "report": "data/eval-live-report.json",
-        "minOk": 1,
-        "requires": {
-          "categories": [
-            "context",
-            "robustness"
-          ],
-          "requirePassed": 2
-        }
-      },
-      "note": "kilo 端点 live 报告 7/10 passed（mode=live, strict=true）；线上默认 Mock 不影响此结构事实，真实能力取决于所接模型。"
+      "note": "v2.47.0 完整 live eval（pollinations 真实端点，12 任务）后诚实降级：新报告中纯对话样本（无工具调用）0 条通过——t12 失败、robustness 类别被 skip，不满足 live-verified 所需的 requirePassed=2。按 v2.46.0 判据纪律，不为让门禁转绿而放宽 requires 或回退旧报告（旧报告为 11 月 kilo 端点，已被本次真实结果覆盖）。readiness 降为 structural，不产生能力分数。",
+      "next": "重跑 live eval 并使纯对话类任务真实通过后，再按 requires 绑定升回 live-verified"
     },
     {
       "id": "multimodal-input",
@@ -193,15 +183,17 @@
     },
     {
       "id": "audio-input",
-      "label": "音频输入（本地 STT 转写地基）",
+      "label": "音频输入（agent 可调用 STT 工具包）",
       "status": "covered",
       "readiness": "structural",
       "evidence": [
         "examples/stt-whisper.ts",
-        "data/evidence/stt-whisper.json"
+        "data/evidence/stt-whisper.json",
+        "examples/audio-transcribe-tool.ts",
+        "tests/audio-transcribe-tool.test.ts"
       ],
-      "note": "v2.45.0 对抗式缺席检测证伪原 deferred 理由：原称『依赖 STT 服务或本地模型，当前无资源』，实测 pip 源(腾讯镜像)可装 faster-whisper 1.2.1、模型可经 hf-mirror 下载、真实语音样本可取。适配器 examples/stt-whisper.ts 用外部判据自检通过：对 LibriSpeech dev_clean 带 ground truth 的 5 条真实语音转写，avgWER=0.093 <= 阈值 0.35，且判据可证伪(空转写 WER=1.00 不达标)；证据入 data/evidence/stt-whisper.json。诚实边界：tiny 模型 WER≈9% 只证伪『不可用』、非质量达标，生产需更大模型或正式 STT 端点；非 agent 一等工具(audio_transcribe 未注册工具表)；依赖外部 Python 包与模型下载，缺资源即 fail-closed。readiness=structural，不产生能力分数。",
-      "next": "腾出源码预算后把 faster-whisper 封装为 audio_transcribe 一等工具并接产物账本；质量达标需换更大模型或正式 STT 端点"
+      "note": "v2.45.0 适配器用带 ground truth 的 WER 判据证伪『无 STT 资源』（LibriSpeech 5 条 avgWER=0.093，空转写 WER=1.00 可证伪）。v2.47.0 做成 agent 可调用工具：examples/audio-transcribe-tool.ts 注册 audio_transcribe（safe、pathArgs 声明、返回全文+分段时间戳、缺 Python/模型即 fail-closed），对真实语音实测转写成功（en，10.4s 完整句子），契约测试 6/6。诚实边界：预算外可调用，非 src 内置工具；默认 tiny 模型 WER≈9% 能转写但质量未达生产标准。readiness=structural，不产生能力分数。",
+      "next": "腾出源码预算后并入 ALL_BUILTIN_TOOLS；质量达标需换 small/medium 模型或正式 STT 端点"
     },
     {
       "id": "image-generation",
@@ -218,27 +210,31 @@
     },
     {
       "id": "web-search",
-      "label": "联网搜索（免 Key 查询-检索-解析地基）",
+      "label": "联网搜索（agent 可调用工具包）",
       "status": "covered",
       "readiness": "structural",
       "evidence": [
         "examples/web-search.ts",
-        "data/evidence/web-search.json"
+        "data/evidence/web-search.json",
+        "examples/web-search-tool.ts",
+        "tests/web-search-tool.test.ts"
       ],
-      "note": "v2.45.0 对抗式缺席检测证伪原 deferred 理由：原称『无稳定免 Key 搜索端点』，实测 bing.com/search 免 Key 可达(200/~107KB)。适配器 examples/web-search.ts 用外部判据自检通过：解析 b_algo 得到 10 条 title+绝对 url、10/10 与查询主题相关，且判据可证伪(乱码查询 topical=0/10，未继承原主题)；证据入 data/evidence/web-search.json。诚实边界：解析依赖 b_algo HTML 结构，搜索引擎改版即 fail-closed；无排序质量/去重/引用规范保证，生产应接正式搜索 API；非 agent 一等工具(web_search 未注册工具表)。readiness=structural，不产生能力分数。",
-      "next": "腾出源码预算后把搜索封装为 web_search 一等工具并接引用链；生产应接正式搜索 API 以获得排序质量与稳定性"
+      "note": "v2.45.0 适配器证伪『无免 Key 搜索端点』（bing 200、10/10 主题相关、乱码查询 0/10 可证伪）。v2.47.0 进一步做成 agent 运行时真实可调用工具：examples/web-search-tool.ts 通过 AgentOS.registry 注册 web_search（safe 风险级、返回 title+url 引用、fail-closed 且失败打 failed 标记），契约测试 7/7 含 agent 真实调用拿到可引用 url。诚实边界：这是预算外的一等可调用（src 仅余 2 行，未进 ALL_BUILTIN_TOOLS），非 src 内置工具；解析依赖 b_algo 结构，改版即 fail-closed；无排序质量/去重/引用规范保证。readiness=structural，不产生能力分数。",
+      "next": "腾出源码预算后并入 ALL_BUILTIN_TOOLS；生产应接正式搜索 API 以获得排序质量与稳定性"
     },
     {
       "id": "browser-control",
-      "label": "浏览器控制（网页级 CDP 自动化地基）",
+      "label": "浏览器控制（agent 可调用网页级 CDP 工具包）",
       "status": "covered",
       "readiness": "structural",
       "evidence": [
         "examples/browser-cdp.ts",
-        "data/evidence/browser-cdp.json"
+        "data/evidence/browser-cdp.json",
+        "examples/browser-control-tool.ts",
+        "tests/browser-control-tool.test.ts"
       ],
-      "note": "v2.44.0 对抗式缺席检测证伪原 deferred 理由：原称『无 CDP 集成/无浏览器运行时』，实测 chromium 在场(/usr/bin/chromium)+Node 22 内置 WebSocket/fetch 零依赖即可驱动 CDP。适配器 examples/browser-cdp.ts 用外部判据自检通过：Runtime.evaluate(1+1)=2、导航后 document.title 回读唯一 token、截图 PNG 魔数+字节校验，证据入 data/evidence/browser-cdp.json。诚实边界：这是网页级地基(导航/求值/截图)，非 OS 级桌面 computer-use(鼠标键盘坐标/跨应用)，OSWorld 仍未宣称覆盖；适配器不等于 agent 运行时一等工具(browser_control 未注册工具表)，一等工具化受源码预算(仅余 2 行)约束，属后续独立改动。readiness=structural，不产生能力分数。",
-      "next": "腾出源码预算后把 CDP 会话封装为 browser_control 一等工具并接产物账本；OS 级 computer-use 待真实 GUI/隔离环境另评"
+      "note": "v2.44.0 适配器证伪『无 CDP 集成/无浏览器运行时』（chromium 在场 + Node 内置 WebSocket 零依赖驱动）。v2.47.0 做成 agent 可调用工具：examples/browser-control-tool.ts 注册 browser_control（navigate 回读标题 / evaluate 返回可核对值 / screenshot 落盘 PNG / close 关闭会话，进程内单例会话 + dispose 回收），实测导航回读 BRO2TOKEN、求值 1+1=2、截图经 ffprobe 外部判据确认为合法 PNG，契约测试 6/6 含 agent 真实调用得 42。诚实边界：网页级自动化，非 OS 级桌面 computer-use（鼠标键盘坐标/跨应用），OSWorld 仍未覆盖；预算外可调用，非 src 内置工具。readiness=structural，不产生能力分数。",
+      "next": "腾出源码预算后并入 ALL_BUILTIN_TOOLS；OS 级 computer-use 待真实 GUI/隔离环境另评"
     },
     {
       "id": "voice-output",

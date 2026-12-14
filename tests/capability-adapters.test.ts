@@ -80,3 +80,28 @@ test("两个适配器都诚实标注边界：非一等工具、不产生能力�
     assert.match(b, /不产生能力分数/, `${f} 必须声明不产生能力分数`);
   }
 });
+
+test("统一入口：三个工具包一次性注册且可逆卸载", async () => {
+  const { mkdtempSync, rmSync, symlinkSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join, resolve } = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const { createAgentOS } = await import("../src/index.ts");
+  const { registerCapabilityTools, CAPABILITY_TOOLS } = await import("../examples/capability-tools.ts");
+
+  const PROJ = resolve(fileURLToPath(new URL("..", import.meta.url)));
+  const root = mkdtempSync(join(tmpdir(), "captools-"));
+  symlinkSync(join(PROJ, "agentos.config.json"), join(root, "agentos.config.json"));
+  const os = createAgentOS({ root, plugins: [], evolvedState: false, autoApprove: true });
+  try {
+    assert.equal(CAPABILITY_TOOLS.length, 3, "应含 web_search / audio_transcribe / browser_control");
+    for (const t of CAPABILITY_TOOLS) assert.equal(os.registry.has(t.name), false, `${t.name} 默认不应存在`);
+    const dispose = registerCapabilityTools(os.registry);
+    for (const t of CAPABILITY_TOOLS) assert.equal(os.registry.has(t.name), true, `${t.name} 注册后必须可被 agent 看到`);
+    dispose();
+    for (const t of CAPABILITY_TOOLS) assert.equal(os.registry.has(t.name), false, `${t.name} 必须可逆卸载`);
+  } finally {
+    await os.shutdown();
+    rmSync(root, { recursive: true, force: true });
+  }
+});

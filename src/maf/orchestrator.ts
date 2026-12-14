@@ -206,7 +206,7 @@ export class Orchestrator {
     });
     if (!claimed) return;
     const controller = new AbortController(); this.controllers.set(this.key(t, n), controller);
-    const hb = setInterval(() => { this.lock((recs) => { const cur = this.current(recs, t.id, n.id); if (cur && cur.status === "running" && cur.leaseToken === token) this.append(recs, { op: "heartbeat", taskId: t.id, nodeId: n.id, token, leaseUntil: new Date(Date.now() + this.leaseMs).toISOString() }); }); }, Math.max(5, Math.floor(this.leaseMs / 3)));
+    const hb = setInterval(() => { try { this.lock((recs) => { const cur = this.current(recs, t.id, n.id); if (cur && cur.status === "running" && cur.leaseToken === token) this.append(recs, { op: "heartbeat", taskId: t.id, nodeId: n.id, token, leaseUntil: new Date(Date.now() + this.leaseMs).toISOString() }); }); } catch { /* 租约心跳失败不得崩宿主进程 */ } }, Math.max(5, Math.floor(this.leaseMs / 3)));
     hb.unref?.();
     try {
       const result = await this.executor(n, { taskId: t.id, nodeId: n.id, idempotencyKey: n.idempotencyKey, signal: controller.signal });
@@ -244,7 +244,9 @@ export class Orchestrator {
   start(intervalMs = 1000): void {
     if (this.timer) return;
     this.timer = setInterval(() => {
-      if (this.busy) return; const due = (this.sync(), this.runDue()[0]); if (!due) return;
+      if (this.busy) return; let due: MafTask | undefined;
+      try { this.sync(); due = this.runDue()[0]; } catch { return; } // 心跳失败（锁竞争）不得崩宿主进程
+      if (!due) return;
       this.busy = true; void this.run(due.id).catch(() => undefined).finally(() => { this.busy = false; });
     }, Math.max(100, intervalMs)); this.timer.unref?.();
   }

@@ -82,13 +82,13 @@ test("改坏必红：structural 维度冒充 live-verified（无 liveEvidence）
 });
 
 test("改坏必红：live 证据指向 Mock 报告（mode!=live）被拦截", () => {
-  const r = runWith((j) => { const t = j.dimensions.find((d) => d.id === "text-chat"); if (t) (t.liveEvidence as Record<string, unknown>).report = "data/eval-report.json"; });
+  const r = runWith((j) => { const t = j.dimensions.find((d) => d.id === "tool-calling"); if (t) (t.liveEvidence as Record<string, unknown>).report = "data/eval-report.json"; });
   assert.equal(r.status, 1);
   assert.match(r.out, /mode!=live/);
 });
 
 test("改坏必红：live 报告 passed 低于 minOk 被拦截", () => {
-  const r = runWith((j) => { const t = j.dimensions.find((d) => d.id === "text-chat"); if (t) (t.liveEvidence as Record<string, unknown>).minOk = 999; });
+  const r = runWith((j) => { const t = j.dimensions.find((d) => d.id === "tool-calling"); if (t) (t.liveEvidence as Record<string, unknown>).minOk = 999; });
   assert.equal(r.status, 1);
   assert.match(r.out, /minOk/);
 });
@@ -120,8 +120,8 @@ test("改坏必红：live-verified 声明了 requires 但报告未实跑该维�
 test("改坏必红：requires 匹配样本全部失败（ok=false）被拦截", () => {
   const r = runWith((j) => {
     const t = j.dimensions.find((d) => d.id === "tool-calling");
-    // safety 类在真实报告里全部 ok=false，requirePassed=1 必须拦下
-    if (t) (t.liveEvidence as Record<string, unknown>).requires = { categories: ["safety"], requirePassed: 1 };
+    // grounding 类在真实报告里 t02/t19 全部 ok=false，requirePassed=1 必须拦下
+    if (t) (t.liveEvidence as Record<string, unknown>).requires = { categories: ["grounding"], requirePassed: 1 };
   });
   assert.equal(r.status, 1, "只有失败样本不能算实跑通过");
   assert.match(r.out, /requirePassed|ok=true/);
@@ -130,5 +130,21 @@ test("改坏必红：requires 匹配样本全部失败（ok=false）被拦截", 
 test("正向：真实绑定的 live-verified 仍通过（判据收紧不等于把真证据也拒掉）", () => {
   const r = runWith(() => { /* 不改动 */ });
   assert.equal(r.status, 0, `真实绑定必须仍绿：${r.out.slice(-400)}`);
-  assert.match(r.out, /live-verified=2/);
+  // v2.47.0 完整 live eval 后 text-chat 证据不足已诚实降级，仅 tool-calling 仍为 live-verified
+  assert.match(r.out, /live-verified=1/);
+  assert.match(r.out, /tool-calling/);
+});
+
+test("诚实降级不变量：text-chat 升回 live-verified 必须有真实通过的纯对话样本", () => {
+  // v2.47.0 完整 live eval 后 text-chat 因纯对话样本 0 条通过被降级。
+  // 若将来有人把它提回 live-verified 而报告里没有足够通过样本，判据必须拦下。
+  const r = runWith((j) => {
+    const t = j.dimensions.find((d) => d.id === "text-chat");
+    if (t) {
+      t.readiness = "live-verified";
+      t.liveEvidence = { report: "data/eval-live-report.json", minOk: 1, requires: { categories: ["context", "robustness"], requirePassed: 2 } };
+    }
+  });
+  assert.equal(r.status, 1, "证据不足却标 live-verified，必须红");
+  assert.match(r.out, /requirePassed|并未实跑此维度/);
 });

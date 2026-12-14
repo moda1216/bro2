@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { appendFileSync, mkdtempSync, readFileSync } from "node:fs";
+import { appendFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Orchestrator } from "../src/maf/orchestrator.ts";
@@ -51,4 +51,33 @@ test("取消会传播 AbortSignal，循环依赖和未知依赖 fail-closed", as
   assert.equal(done.status, "cancelled"); assert.equal(done.nodes[0].status, "cancelled");
   assert.throws(() => o.submit({ name: "环", nodes: [{ id: "a", task: "A", deps: ["b"] }, { id: "b", task: "B", deps: ["a"] }] }), /循环/);
   assert.throws(() => o.submit({ name: "未知", nodes: [{ id: "a", task: "A", deps: ["x"] }] }), /未知依赖/);
+});
+
+test("改坏必红：心跳遇锁竞争不得崩宿主进程（v2.47.0 修复 live eval 崩溃）", async () => {
+  const { mkdirSync, writeFileSync } = await import("node:fs");
+  const root = mkdtempSync(join(tmpdir(), "maf-hb-"));
+  const o = new Orchestrator(root, async () => "ok");
+  // 预置一把「新鲜」的锁（mtime 在 LOCK_STALE_MS 内），使 withLock 必然等待并超时
+  const lockDir = join(root, "maf", "cluster.lock");
+  mkdirSync(lockDir, { recursive: true });
+  writeFileSync(join(lockDir, "owner"), "someone-else");
+
+  let threw: Error | undefined;
+  const onUncaught = (e: Error): void => { threw = e; };
+  process.on("uncaughtException", onUncaught);
+  try {
+    o.start(100);                                  // 心跳周期 100ms
+    await new Promise((r) => setTimeout(r, 900));  // 跨多个心跳周期，锁始终被占
+    // 修复后：心跳静默跳过，进程存活；修复前：uncaughtException「锁等待超时」直接崩进程
+    assert.equal(threw, undefined, `心跳崩了宿主进程：${threw?.message}`);
+
+    // 释放锁后必须恢复正常 —— 证明心跳失败没有把 busy 永久卡死
+    rmSync(lockDir, { recursive: true, force: true });
+    const t = o.submit({ name: "恢复探针", nodes: [{ id: "a", task: "A" }] });
+    assert.equal((await o.run(t.id)).status, "succeeded", "锁释放后 orchestrator 必须恢复正常执行");
+  } finally {
+    process.off("uncaughtException", onUncaught);
+    o.stop();
+    rmSync(root, { recursive: true, force: true });
+  }
 });
