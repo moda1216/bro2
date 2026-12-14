@@ -6,13 +6,24 @@
       "id": "text-chat",
       "label": "文本对话问答",
       "status": "covered",
-      "readiness": "structural",
+      "readiness": "live-verified",
       "evidence": [
         "src/interfaces/api.ts",
         "tests/multimodal.test.ts"
       ],
-      "note": "v2.47.0 完整 live eval（pollinations 真实端点，12 任务）后诚实降级：新报告中纯对话样本（无工具调用）0 条通过——t12 失败、robustness 类别被 skip，不满足 live-verified 所需的 requirePassed=2。按 v2.46.0 判据纪律，不为让门禁转绿而放宽 requires 或回退旧报告（旧报告为 11 月 kilo 端点，已被本次真实结果覆盖）。readiness 降为 structural，不产生能力分数。",
-      "next": "重跑 live eval 并使纯对话类任务真实通过后，再按 requires 绑定升回 live-verified"
+      "note": "v2.48.0 修复 live 任务判据不可证伪缺陷后，用 data/eval-tasks-live.jsonl（12 条，判据 token 均可从 input 推导）在 pollinations 真实端点 strict 重跑：overall 0.833、10/12 通过。t12「打个招呼」零工具对话真实通过（终答『你好，我是 bro2…』、category=context、reasons=[]），满足带 requireNoTools 约束的 requires 绑定，故从 v2.47.0 的诚实降级升回 live-verified。此前降级是因为旧任务 t12 判据 token『bro2』只藏在 mock script、真实模型无从得知；修复方式是让 token 进入 input 成为明确指令，判据 grade 逻辑零改动。",
+      "next": "继续保持纯对话样本 live 实测；safety/robustness 需在框架行为层补可证伪的 live 覆盖以提升整体验收门禁",
+      "liveEvidence": {
+        "report": "data/eval-live-report.json",
+        "minOk": 10,
+        "requires": {
+          "categories": [
+            "context"
+          ],
+          "requireNoTools": true,
+          "requirePassed": 1
+        }
+      }
     },
     {
       "id": "multimodal-input",

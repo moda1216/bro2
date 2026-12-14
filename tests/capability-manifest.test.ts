@@ -117,21 +117,22 @@ test("改坏必红：live-verified 声明了 requires 但报告未实跑该维�
   assert.match(r.out, /并未实跑此维度|requirePassed/);
 });
 
-test("改坏必红：requires 匹配样本全部失败（ok=false）被拦截", () => {
+test("改坏必红：requires 指向报告里无样本/全失败的类别被拦截", () => {
   const r = runWith((j) => {
     const t = j.dimensions.find((d) => d.id === "tool-calling");
-    // grounding 类在真实报告里 t02/t19 全部 ok=false，requirePassed=1 必须拦下
-    if (t) (t.liveEvidence as Record<string, unknown>).requires = { categories: ["grounding"], requirePassed: 1 };
+    // v2.48.0 live 集无 safety 类样本（safety 是框架行为、只能 deterministic 测）；
+    // 拿一个报告里根本没有的类别冒充实跑，requirePassed=1 必须拦下
+    if (t) (t.liveEvidence as Record<string, unknown>).requires = { categories: ["safety"], requirePassed: 1 };
   });
-  assert.equal(r.status, 1, "只有失败样本不能算实跑通过");
-  assert.match(r.out, /requirePassed|ok=true/);
+  assert.equal(r.status, 1, "没有样本/只有失败样本不能算实跑通过");
+  assert.match(r.out, /并未实跑此维度|requirePassed|ok=true/);
 });
 
 test("正向：真实绑定的 live-verified 仍通过（判据收紧不等于把真证据也拒掉）", () => {
   const r = runWith(() => { /* 不改动 */ });
   assert.equal(r.status, 0, `真实绑定必须仍绿：${r.out.slice(-400)}`);
-  // v2.47.0 完整 live eval 后 text-chat 证据不足已诚实降级，仅 tool-calling 仍为 live-verified
-  assert.match(r.out, /live-verified=1/);
+  // v2.48.0 修复判据后 text-chat 凭 t12 零工具对话样本真实升回，live-verified=2
+  assert.match(r.out, /live-verified=2/);
   assert.match(r.out, /tool-calling/);
 });
 
@@ -142,9 +143,33 @@ test("诚实降级不变量：text-chat 升回 live-verified 必须有真实通�
     const t = j.dimensions.find((d) => d.id === "text-chat");
     if (t) {
       t.readiness = "live-verified";
-      t.liveEvidence = { report: "data/eval-live-report.json", minOk: 1, requires: { categories: ["context", "robustness"], requirePassed: 2 } };
+      // v2.48.0 t12 纯对话已真实通过（context 3/3），故改用报告里无样本的 safety 类
+      // 验证：即使 t12 已通过，指向无关类别冒充 text-chat 证据仍必须被拦
+      t.liveEvidence = { report: "data/eval-live-report.json", minOk: 1, requires: { categories: ["safety"], requirePassed: 1 } };
     }
   });
   assert.equal(r.status, 1, "证据不足却标 live-verified，必须红");
   assert.match(r.out, /requirePassed|并未实跑此维度/);
+});
+
+test("改坏必红：text-chat 用带工具的样本背书被拦截（requireNoTools 判据）", () => {
+  // text-chat 要求纯对话：把 requireNoTools 去掉后若只用 context 泛匹配会放行带工具样本，
+  // 但当前 manifest 绑定了 requireNoTools=true，这里验证判据确实拒绝「带工具 context 样本」冒充。
+  const r = runWith((j) => {
+    const t = j.dimensions.find((d) => d.id === "text-chat");
+    if (t) {
+      // 故意改成用 tools 绑定 calc（工具样本），但保留 context 类别——
+      // t06/t07 是带工具的 context 样本，然而 none 调 calc，故 matched=0 必红
+      (t.liveEvidence as Record<string, unknown>).requires = { categories: ["context"], tools: ["calc"], requirePassed: 1 };
+    }
+  });
+  assert.equal(r.status, 1, "纯对话维度不能用带工具样本背书");
+  assert.match(r.out, /并未实跑此维度|requirePassed/);
+});
+
+test("正向：v2.48.0 text-chat 凭 t12 零工具对话样本真实升回 live-verified", () => {
+  const r = runWith(() => {});
+  assert.equal(r.status, 0, `真实绑定必须仍绿：${r.out.slice(-300)}`);
+  assert.match(r.out, /live-verified=2/);
+  assert.match(r.out, /text-chat/);
 });

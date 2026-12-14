@@ -27,10 +27,11 @@ interface LiveEvidence {
    * 且报告 runs 里必须确有满足条件的通过样本。
    *  - categories：报告 runs[].category 必须覆盖这些类别
    *  - tools：报告 runs[].tools 必须出现过这些工具
+   *  - requireNoTools：为 true 时只匹配零工具调用样本（text-chat 等纯对话维度用）
    *  - requirePassed：上述匹配样本中 ok=true 的数量下限（默认 1）
    * 不声明 requires 的 live-verified 一律拒绝 —— 通用 eval 报告不能给无关维度背书。
    */
-  requires?: { categories?: string[]; tools?: string[]; requirePassed?: number };
+  requires?: { categories?: string[]; tools?: string[]; requireNoTools?: boolean; requirePassed?: number };
 }
 interface Dim {
   id: string; label: string; status: "covered" | "gap" | "deferred";
@@ -96,7 +97,8 @@ for (const d of dims) {
                 const toolNames = Object.keys(r.tools ?? {});
                 const toolOk = !req.tools || req.tools.length === 0
                   || req.tools.some((t) => toolNames.includes(t));
-                return catOk && toolOk;
+                const noToolOk = req.requireNoTools !== true || toolNames.length === 0;
+                return catOk && toolOk && noToolOk;
               });
               const matchedPassed = matched.filter((r) => r.ok === true).length;
               if (matched.length === 0) {

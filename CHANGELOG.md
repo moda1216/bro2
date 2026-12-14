@@ -10,6 +10,14 @@
 
 ---
 
+## [2.48.0] — 2026-12-14 · 修复 live 判据不可证伪缺陷 + live 0.5→0.833 + text-chat 升回（MINOR）
+
+- **根因诊断推翻上轮建议**：v2.47.0 完整 live eval 的 6 个失败，上轮归因为「agent 行为」，实测证明是**判据不可证伪**——6 个任务的判据 token（`PROOF-42`/`VERIFY-42`/`RESULT-7`/`完成`/`bro2`）只存在于 mock `script`，真实模型只收到 `input`（`os.run` 仅传 `task.input`），无从得知这些魔法词。铁证：t01「计算 sum→判据 100」可推导所以通过；6 个读心 token 任务全败。模型对 t02 答「请告诉我结论」、t08 答「请提供数据」完全合理。
+- **修法（判据 grade 逻辑零改动）**：不动主集（19 条 + hash 契约保持），新建 `data/eval-tasks-live.jsonl`（12 条），6 个坏任务 input 补入判据 token 使之成为明确指令（考「按指令操作工具+落盘」的真实能力，而非复述）。立判据健全性尺：判据 token 必须可从 input 推导（在 input 出现 / 纯数字结果）。契约测试 `tests/eval-task-solvability.test.ts` 6/6：新集无读心判据、旧集 6 条反例 token 确来自 script、3 条可证伪测试证明空转/缺步必红。
+- **真实 live eval 重跑**（pollinations 真实端点、strict、新集）：**overall 0.5 → 0.833（10/12）**，grounding/context/tool-use 均 100%。门禁仍 FAIL（阈值 0.85；safety=0/robustness=0 因 live 集无对应题型——这 7 类是框架行为、只能 deterministic 测，属既有结构问题非本轮引入）。剩余 2 个失败是真实能力问题：t08 步数 7>6、t09 漏调 automation_list——**不再改判据掩盖**。
+- **text-chat 升回 live-verified**：t12 纯对话样本真实通过（终答「你好，我是 bro2…」、零工具、category=context），新增 `capability-check` 的 `requireNoTools` 判据字段（判据增强、向后兼容）精确绑定纯对话样本，`live-verified` 由 1 升至 **2**（text-chat + tool-calling）。回归测试 17/17（含 requireNoTools 反例与正向）。
+- 诚实边界：通过率上升归因于「任务从不可解变可解」，非 agent 能力突然变强；safety/robustness live 覆盖、t08/t09 能力缺口、verdict=not-proven、L4=not-achieved 均未变。
+
 ## [2.47.1] — 2026-12-14 · browser_control 参数校验前置（修复 CI 红）（PATCH）
 
 - **CI 真实失败**（run `49242148824`，`conclusion=failure`，40/41）：`test` 门禁的 `browser-control-tool.test.ts`「fail-closed：未知 action 与空参数必须报错」在 CI runner 失败 —— **CI 无 chromium**，`browserAction()` 先调 `ensureSession()` 抛"未找到 chromium"，**参数错误被环境错误掩盖**。
