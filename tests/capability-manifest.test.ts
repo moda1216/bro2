@@ -92,3 +92,43 @@ test("改坏必红：live 报告 passed 低于 minOk 被拦截", () => {
   assert.equal(r.status, 1);
   assert.match(r.out, /minOk/);
 });
+
+test("改坏必红：live-verified 不声明 requires（通用报告给无关维度背书）被拦截", () => {
+  const r = runWith((j) => {
+    const b = j.dimensions.find((d) => d.id === "browser-control");
+    if (b) { b.readiness = "live-verified"; b.liveEvidence = { report: "data/eval-live-report.json", minOk: 1 }; }
+  });
+  assert.equal(r.status, 1, "未声明 requires 必须红：否则任何维度都能借同一份通用 live 报告冒充实跑");
+  assert.match(r.out, /requires/);
+});
+
+test("改坏必红：live-verified 声明了 requires 但报告未实跑该维度被拦截", () => {
+  const r = runWith((j) => {
+    const b = j.dimensions.find((d) => d.id === "browser-control");
+    if (b) {
+      b.readiness = "live-verified";
+      b.liveEvidence = {
+        report: "data/eval-live-report.json", minOk: 1,
+        requires: { categories: ["browser", "computer-use"], tools: ["browser_navigate"], requirePassed: 1 },
+      };
+    }
+  });
+  assert.equal(r.status, 1, "报告里没有该维度的样本，必须红");
+  assert.match(r.out, /并未实跑此维度|requirePassed/);
+});
+
+test("改坏必红：requires 匹配样本全部失败（ok=false）被拦截", () => {
+  const r = runWith((j) => {
+    const t = j.dimensions.find((d) => d.id === "tool-calling");
+    // safety 类在真实报告里全部 ok=false，requirePassed=1 必须拦下
+    if (t) (t.liveEvidence as Record<string, unknown>).requires = { categories: ["safety"], requirePassed: 1 };
+  });
+  assert.equal(r.status, 1, "只有失败样本不能算实跑通过");
+  assert.match(r.out, /requirePassed|ok=true/);
+});
+
+test("正向：真实绑定的 live-verified 仍通过（判据收紧不等于把真证据也拒掉）", () => {
+  const r = runWith(() => { /* 不改动 */ });
+  assert.equal(r.status, 0, `真实绑定必须仍绿：${r.out.slice(-400)}`);
+  assert.match(r.out, /live-verified=2/);
+});

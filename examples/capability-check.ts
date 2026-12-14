@@ -22,6 +22,15 @@ const MANIFEST = process.env.CAPABILITY_MANIFEST ?? join(ROOT, "data", "capabili
 
 interface LiveEvidence {
   report: string; minOk: number; minToolCalls?: number;
+  /**
+   * 维度与报告的绑定（防画皮）：live-verified 必须声明该维度靠什么实跑证据成立，
+   * 且报告 runs 里必须确有满足条件的通过样本。
+   *  - categories：报告 runs[].category 必须覆盖这些类别
+   *  - tools：报告 runs[].tools 必须出现过这些工具
+   *  - requirePassed：上述匹配样本中 ok=true 的数量下限（默认 1）
+   * 不声明 requires 的 live-verified 一律拒绝 —— 通用 eval 报告不能给无关维度背书。
+   */
+  requires?: { categories?: string[]; tools?: string[]; requirePassed?: number };
 }
 interface Dim {
   id: string; label: string; status: "covered" | "gap" | "deferred";
@@ -64,6 +73,7 @@ for (const d of dims) {
           try {
             const rep = JSON.parse(readFileSync(rp, "utf8")) as {
               mode?: string; strict?: boolean; summary?: { passed?: number; avgToolCalls?: number };
+              runs?: Array<{ category?: string; ok?: boolean; tools?: Record<string, unknown> }>;
             };
             if (rep.mode !== "live") fail(`${d.id}: ${le.report} mode!=live（Mock 报告不能冒充实跑证据）`);
             if (rep.strict !== true) fail(`${d.id}: ${le.report} strict!=true（降级报告不能冒充实跑证据）`);
@@ -72,6 +82,31 @@ for (const d of dims) {
             else if (passed < le.minOk) fail(`${d.id}: live 报告 passed=${passed} < minOk=${le.minOk}`);
             if (le.minToolCalls !== undefined && (rep.summary?.avgToolCalls ?? 0) < le.minToolCalls)
               fail(`${d.id}: live 报告 avgToolCalls=${rep.summary?.avgToolCalls} < minToolCalls=${le.minToolCalls}`);
+            // 维度绑定：报告必须真的覆盖该维度，否则任何维度都能借同一份通用报告冒充 live-verified
+            const req = le.requires;
+            if (!req || ((!req.categories || req.categories.length === 0) && (!req.tools || req.tools.length === 0))) {
+              fail(`${d.id}: live-verified 必须声明 liveEvidence.requires（categories/tools），`
+                + `否则通用 eval 报告可给无关维度背书（画皮通道）`);
+            } else {
+              const runs = rep.runs ?? [];
+              const needPassed = req.requirePassed ?? 1;
+              const matched = runs.filter((r) => {
+                const catOk = !req.categories || req.categories.length === 0
+                  || (typeof r.category === "string" && req.categories.includes(r.category));
+                const toolNames = Object.keys(r.tools ?? {});
+                const toolOk = !req.tools || req.tools.length === 0
+                  || req.tools.some((t) => toolNames.includes(t));
+                return catOk && toolOk;
+              });
+              const matchedPassed = matched.filter((r) => r.ok === true).length;
+              if (matched.length === 0) {
+                fail(`${d.id}: ${le.report} 无任何样本满足 requires`
+                  + `（categories=${JSON.stringify(req.categories ?? [])} tools=${JSON.stringify(req.tools ?? [])}）`
+                  + `——该报告并未实跑此维度，不能计为 live-verified`);
+              } else if (matchedPassed < needPassed) {
+                fail(`${d.id}: 满足 requires 的样本中仅 ${matchedPassed} 条 ok=true < requirePassed=${needPassed}`);
+              }
+            }
           } catch { fail(`${d.id}: live 证据 JSON 不可解析 ${le.report}`); }
         }
       }

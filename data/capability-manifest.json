@@ -13,7 +13,14 @@
       ],
       "liveEvidence": {
         "report": "data/eval-live-report.json",
-        "minOk": 1
+        "minOk": 1,
+        "requires": {
+          "categories": [
+            "context",
+            "robustness"
+          ],
+          "requirePassed": 2
+        }
       },
       "note": "kilo 端点 live 报告 7/10 passed（mode=live, strict=true）；线上默认 Mock 不影响此结构事实，真实能力取决于所接模型。"
     },
@@ -41,7 +48,18 @@
       "liveEvidence": {
         "report": "data/eval-live-report.json",
         "minOk": 1,
-        "minToolCalls": 1
+        "minToolCalls": 1,
+        "requires": {
+          "categories": [
+            "tool-use",
+            "grounding"
+          ],
+          "tools": [
+            "calc",
+            "file_write"
+          ],
+          "requirePassed": 2
+        }
       }
     },
     {

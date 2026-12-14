@@ -10,6 +10,15 @@
 
 ---
 
+## [2.46.0] — 2026-12-14 · 判据自身审计：堵住 live-verified 画皮通道（MINOR）
+
+- **真漏洞（判据可被画皮，本轮实测发现并复现）**：`capability:check` 的 `live-verified` 只校验报告的通用字段（`mode=live` / `strict=true` / `passed>=minOk`），**完全不校验报告是否真覆盖所声明的维度**。实证：把 `browser-control` 改成 `live-verified` 并指向 `data/eval-live-report.json`（一份与浏览器毫无关系的通用 eval 报告），门禁照样放行并计入 `live-verified=3`。
+- **修法（主体绑定）**：`liveEvidence` 新增 `requires{categories, tools, requirePassed}`，要求报告 `runs` 里确有满足条件且 `ok=true` 的样本；**不声明 `requires` 一律拒绝**。两种画皮变体均被拦截：声明报告里不存在的类别、干脆不声明 `requires`（均 `capability:check 1 项失败`）。
+- **真证据按报告真实 runs 绑定**（不凭空写）：`text-chat` → `context`+`robustness` 无工具通过样本 `requirePassed=2`；`tool-calling` → `tool-use`+`grounding` 且 `tools` 含 `calc`/`file_write` `requirePassed=2`。
+- **回归测试**：`capability-manifest.test.ts` 新增 4 条（两种画皮变体、requires 样本全失败被拦、**正向用例确保真绑定仍绿**），14/14。
+- **诚实边界**：本轮修的是**尺子本身**而非能力。真实 live eval 已跑通（pollinations 免 key 端点，预检 6/6 PASS，真实 tool_calls + SSE），8 任务 4 通过 4 失败，但 560s 超时截断在 t08 **未写出报告**——真实端点可用但慢（单任务 26–138s），故**未据此提升 live-verified 计数**，不拿半截报告充数。`live-verified` 仍 2/21、`structural` 19，`verdict=not-proven`、L4=`not-achieved` 不变。
+- **方法论**：任何"X 已被验证"的门禁必须同时校验"验证的是什么 X"，否则验证与被验证对象可任意错配；发现判据漏洞要靠**主动构造一次画皮**而非读代码；修判据必须留正向用例，否则容易把判据收紧成"什么都拒绝"。
+
 ## [2.45.0] — 2026-12-14 · 剩余 2 个 deferred 全部证伪：STT + 免 Key 搜索地基（MINOR）
 
 - **audio-input 缺席证伪**：原 `deferred` 理由"依赖 STT 服务或本地模型，当前无资源"被实测证伪——pip 源（腾讯镜像）可装 `faster-whisper 1.2.1`、模型可经 hf-mirror 下载、真实语音样本可取。`examples/stt-whisper.ts` 用**带 ground truth 的外部判据**自检通过：对 LibriSpeech dev_clean 5 条真实语音转写 `avgWER=0.093 ≤ 0.35`，且判据内置反向自检（空转写 WER=1.00 不达标，证明非恒绿）。证据入 `data/evidence/stt-whisper.json`。
