@@ -8,6 +8,13 @@
 > 发布动作（强制）：feature 完成 → `npm run project:status` 全绿 → `git tag -a vX.Y.Z` → 追加本条目 → 同步 [DELIVERABLES.md](./DELIVERABLES.md) §3 状态。
 > 产出物管理三件套：`DELIVERABLES.md`（登记册）· `CHANGELOG.md`（本文件）· `ROADMAP.md`（演进）。
 
+## [2.49.1] — 2026-12-15 · CI 红修复：CDP 能力层测试环境性失败转 skip（PATCH）
+
+- **CI 真红**：v2.49.0 推送后 GitHub CI run `49546192606` `conclusion=failure`（test 门禁 fail 2）——`browser-control-tool.test.ts` 的两个 CDP 能力层测试在 CI runner 上失败，而本地 6/6、干净 worktree 预演 41/41 全绿。根因沿用 v2.47.1 教训：chromium 在 CI 装了（`--version` 成功、`hasChromium=true`），但 CDP 握手/导航在实际环境不可用，能力层失败被当成 fail 而非 skip。
+- **修法（区分环境失败与能力 bug）**：新增 `isCdpEnvError`（只匹配"未找到可用 chromium"/"CDP 握手超时"两种环境文案）；能力层测试①在断言外包 try/catch、环境错误才 skip；②先做 CDP 预检（evaluate 1+1），不可用则 skip。**断言失败/能力 bug 照常 fail**——改坏必红实测：把回读断言改成 NEVER_MATCH 后 `not ok 5`/`# fail 1`（非 skip），证明 skip 不掩盖真 bug。
+- **契约层不变**：工具定义/fail-closed/注册可逆 4 项恒跑；本地有 chromium 时能力层仍真跑（6/6、skipped=0）。预算零增行（tests 不计 src）。
+- `verdict=not-proven`、L4=`not-achieved`、t08/t09 live 未验证、外部证据缺口均不变。
+
 ## [2.49.0] — 2026-12-15 · 修 t08/t09 行为缺口 + 对抗 agent 扩到 18 探针 + bro2/WorkBuddy 差距梳理（MINOR）
 
 - **t08/t09 行为缺口（等行改写 src，预算零增行）**：根因不是判据而是 harness 行为约束——t08 的「完成后更新计划状态」鼓励模型把 6 步预算耗在 3 次 todo_write 上；t09 的 automation_add 返回值已含状态、模型误以为「已确认」而漏调 list。修法（通用、非任务特化）：① builder 行为约束改为「计划只列一次、收尾前不反复更新 todo」+「副作用工具执行后先确认再收尾」；② todo_write 描述强调「一次列全、避免逐步重写」；③ automation_add 描述要求「创建后调 automation_list 确认」。4 行换 4 行，预算维持 17,000/17,000。

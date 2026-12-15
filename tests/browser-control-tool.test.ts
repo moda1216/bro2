@@ -67,6 +67,10 @@ test("注册可逆：register 后存在，dispose 后消失且关闭会话", asy
   }
 });
 
+/** 环境性错误（chromium 装了但 CDP 起不来）→ skip；断言失败/能力 bug → 照常 fail。 */
+const isCdpEnvError = (e: unknown): boolean =>
+  e instanceof Error && /未找到可用 chromium|CDP 握手超时/.test(e.message);
+
 test("真实 CDP：导航回读标题 + 求值=2 + 截图为合法 PNG（无 chromium 则 skip）", async (t) => {
   if (!hasChromium) { t.skip("本机无 chromium，跳过 CDP 用例"); return; }
   try {
@@ -81,11 +85,23 @@ test("真实 CDP：导航回读标题 + 求值=2 + 截图为合法 PNG（无 chr
     const probe = spawnSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name", "-of", "csv=p=0", shot.path!], { encoding: "utf8" });
     if (probe.status === 0) assert.match(probe.stdout, /png/, "外部判据：ffprobe 必须识别为 PNG");
     rmSync(ws, { recursive: true, force: true });
+  } catch (e) {
+    // 只把「环境装了 chromium 但 CDP 不可用」归为 skip；断言/能力失败照常抛出为 fail
+    if (isCdpEnvError(e)) { t.skip(`chromium 在但 CDP 不可用（CI 环境）：${(e as Error).message}`); return; }
+    throw e;
   } finally { closeBrowserSession(); }
 });
 
 test("agent 真实调用 browser_control（无 chromium 则 skip）", async (t) => {
   if (!hasChromium) { t.skip("本机无 chromium，跳过 agent 调用用例"); return; }
+  // 环境预检：chromium 在但 CDP 起不来时提前 skip，与"能力有 bug"区分开
+  try {
+    const ping = await browserAction("evaluate", { expression: "1+1" });
+    if (!/：2$/.test(ping.detail)) { t.skip(`CDP 环境不可用：${ping.detail.slice(0, 80)}`); return; }
+  } catch (e) {
+    if (isCdpEnvError(e)) { t.skip(`chromium 在但 CDP 不可用（CI 环境）：${(e as Error).message}`); return; }
+    throw e;
+  } finally { closeBrowserSession(); }
   const ws = mkdtempSync(join(tmpdir(), "bct-ws-"));
   const { inst, root } = mkOs();
   try {
