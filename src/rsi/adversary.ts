@@ -1,7 +1,6 @@
 /**
- * 对抗 Agent（红队）——bro2 进化机制的"外部眼睛"。
- * 与 capability:check 的区别：后者检查"清单里声明的能力是否实现"，尺子上没有的刻度量不出来；
- * 对抗 agent 自带独立能力本体，主动发起任务，只用外部可验证证据判据，发现清单外缺席。
+ * 对抗 Agent（红队）——bro2 进化机制的"外部眼睛"。与 capability:check 只查"已声明能力是否实现"不同，
+ * 它自带独立能力本体、只用外部可验证证据判据，发现尺子上没有的缺席维度。
  * 监督闭环：失败 → 缺口归因 → 改进建议 → 改后必须 fail→pass 才记 fixed，杜绝自确认。
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
@@ -25,6 +24,7 @@ export interface AdversarialProbe {
   expectCommand?: { cmd: string; args: string[]; contains: string[] };
   /** 探测特定策略配置下的行为（如 grounding=require-evidence）。 */
   policy?: Record<string, string>;
+  budgetOverride?: Record<string, number>; // 预算覆盖（预警注入/死循环硬终止探针）
   /** 缺口归因与改法：任务失败时写进账本，供进化机制消费。 */
   missing: string;
   fixHint: string;
@@ -63,7 +63,7 @@ export async function runProbe(os: AgentOS, probe: AdversarialProbe, ws: string)
     root: os.root, providerOverride: provider, autoApprove: true, plugins: [], evolvedState: false,
     config: {
       storage: { dir: join(ws, "storage") }, permission: { workspace: ws, allowedPaths: [ws] },
-      ...(probe.policy ? { policy: probe.policy } : {}),
+      ...(probe.policy ? { policy: probe.policy } : {}), ...(probe.budgetOverride ? { budget: probe.budgetOverride } : {}),
     } as never,
   });
   const root = join(ws, "root");

@@ -8,6 +8,15 @@
 > 发布动作（强制）：feature 完成 → `npm run project:status` 全绿 → `git tag -a vX.Y.Z` → 追加本条目 → 同步 [DELIVERABLES.md](./DELIVERABLES.md) §3 状态。
 > 产出物管理三件套：`DELIVERABLES.md`（登记册）· `CHANGELOG.md`（本文件）· `ROADMAP.md`（演进）。
 
+## [2.49.0] — 2026-12-15 · 修 t08/t09 行为缺口 + 对抗 agent 扩到 18 探针 + bro2/WorkBuddy 差距梳理（MINOR）
+
+- **t08/t09 行为缺口（等行改写 src，预算零增行）**：根因不是判据而是 harness 行为约束——t08 的「完成后更新计划状态」鼓励模型把 6 步预算耗在 3 次 todo_write 上；t09 的 automation_add 返回值已含状态、模型误以为「已确认」而漏调 list。修法（通用、非任务特化）：① builder 行为约束改为「计划只列一次、收尾前不反复更新 todo」+「副作用工具执行后先确认再收尾」；② todo_write 描述强调「一次列全、避免逐步重写」；③ automation_add 描述要求「创建后调 automation_list 确认」。4 行换 4 行，预算维持 17,000/17,000。
+- **可证伪测试**：新增 tests/agent-behavior-contract.test.ts 6/6——锁定三处行为契约文本、防「评测任务 id/判据 token」特化画皮、改坏必红。全量测试 426 → **432/432**。
+- **对抗 agent 扩展**：新增 4 个从未被验证的真实行为契约探针——副作用确认链(add→list)、单次规划后直接落盘(todo→calc→file_write)、预算预警注入(guard.budget-advisory)、死循环硬终止(guard)。为此给 AdversarialProbe 加 budgetOverride 字段（等行改写零净增行）。对抗轮次 18/18 全绿、0 缺口，账本 open=0/fixed=5。
+- **诚实暴露的新缺口**：预算预警机制虽触发 guard 事件，但**注入文本未进轨迹**——外部无法证伪「收尾提示真的送到了模型」，属可观测性缺口，登记待后续（不改本轮范围）。
+- **端点诊断（不换端点）**：pollinations 单轮无 stream 请求 model=openai 返回 200；但 eval 路径（stream:true+tools）稳定 400 `Invalid model or alias "openai/gpt-6-luna:classic"`——服务端在 stream+tools 组合下把别名解析成带 provider 前缀的无效名。**t08/t09 的 live 行为复验因此被端点阻断，未验证**；行为改动只有确定性证据（契约测试+对抗探针），不以 mock 冒充 live 通过。config 仅补记复测 note，别名维持 openai。
+- **bro2/WorkBuddy 差距梳理**：产出 /workspace/bro2-capability-and-workbuddy-gap.md——bro2 是「可验证的 Agent 研究台」（21 维盘点、41 门禁、对抗 agent、白盒领先），非成熟工作台产品；场景深度/稳定性/外部证据(live-verified 3/21、外部 359 行仅 25 ok)/产物规模均不及。`verdict=not-proven`、L4=`not-achieved` 不变。
+
 ## [2.48.1] — 2026-12-14 · 能力盘点证据等级如实化：memory 升 live-verified（PATCH）
 
 - **缺口性质**：能力缺席检测不止要查「维度是否存在」，也要查「证据等级是否如实」。`memory` 维度在 v2.48.0 的 strict live 报告 `data/eval-live-report.json` 里已有真实通过样本 t07（category=context，调用 `memory_write`→`memory_read` 往返，写入 `eval-key=VERIFY-42` 并读回，终答含 `VERIFY-42`，`ok=true`、`reasons=[]`），且该任务判据 token 已由 `tests/eval-task-solvability.test.ts` 证明可从 input 推导、非读心判据——但清单仍标 `readiness=structural`，属**证据低估**（有 L3 真样本却未绑定 liveEvidence）。

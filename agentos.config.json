@@ -80,7 +80,7 @@
         "timeoutMs": 180000,
         "maxRetries": 3,
         "priority": 1,
-        "note": "2026-11-09 实测：匿名 chat 200，但连续第 2 次请求返回 402 FREE_LIMIT（1 reply/45s per IP）。只能作极低频兜底，Agent 多步调用必撞限流，降级优先级。"
+        "note": "2026-11-09 实测：匿名 chat 200，但连续第 2 次请求返回 402 FREE_LIMIT（1 reply/45s per IP）。只能作极低频兜底，Agent 多步调用必撞限流，降级优先级。 | 2026-12-15 复测: openai 别名实测 200 OK(model=gpt-6-luna-classic)，openai-fast 反而 400；别名维持 openai，端点限流 1 reply/45s。"
       },
       "local-qwen": {
         "type": "openai",

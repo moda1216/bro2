@@ -52,7 +52,7 @@ export const delegate = defineTool({
 
 export const automationAdd = defineTool({
   name: "automation_add",
-  description: "创建定时自动化任务（按间隔重复执行一段提示词）。",
+  description: "创建定时自动化任务（按间隔重复执行一段提示词）。创建后应调用 automation_list 列出确认已登记，再向用户报告结果。",
   risk: RiskLevel.Write,
   parameters: {
     type: "object",

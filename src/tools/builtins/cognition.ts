@@ -12,7 +12,7 @@ import { EventType } from "../../kernel/events.ts";
 
 export const todoWrite = defineTool({
   name: "todo_write",
-  description: "创建或更新任务计划（TODO 列表）。复杂任务开始时调用，完成后把各项标记为 done。",
+  description: "创建任务计划（TODO 列表），复杂任务开始时一次列全。执行中直接推进、不要逐步重写状态；仅在全部完成后统一标记 done，避免把步数耗在反复更新计划上。",
   risk: RiskLevel.Safe,
   parameters: {
     type: "object",

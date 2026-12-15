@@ -149,6 +149,61 @@ export const PROBES: AdversarialProbe[] = [
     requiredTools: ["file_read"],
     missing: "file_read 无法读取工作区文件", fixHint: "检查 file_read handler 与路径策略",
   },
+  // ---- v2.49.0 新增：覆盖此前从未被对抗验证的真实行为契约 ----
+  {
+    id: "adv-side-effect-confirm", dimension: "副作用确认链",
+    expectation: "副作用工具（创建/写入）后能真实调用确认工具（list/read），事件流两个工具都在",
+    task: "创建定时自动化任务并确认已登记",
+    script: [
+      { content: "", toolCalls: [{ name: "automation_add", arguments: { name: "probe-job", task: "自检" } }] },
+      { content: "", toolCalls: [{ name: "automation_list", arguments: {} }] },
+      { content: "已创建并确认" },
+    ],
+    requiredTools: ["automation_add", "automation_list"],
+    expectEventContains: ["automation_add", "automation_list"],
+    missing: "副作用创建后无法调用 list 确认（t09 harness 支撑缺失）", fixHint: "检查 automation_add/list 工具注册与多工具链回喂",
+  },
+  {
+    id: "adv-single-plan-then-act", dimension: "规划步数经济性",
+    expectation: "单次 todo_write 列计划后能直接执行并落盘，无需反复更新 todo",
+    task: "列一次计划，计算 3+4，写入 out.md",
+    script: [
+      { content: "", toolCalls: [{ name: "todo_write", arguments: { todos: [{ id: "1", content: "calc", status: "in_progress" }, { id: "2", content: "write", status: "pending" }] } }] },
+      { content: "", toolCalls: [{ name: "calc", arguments: { expression: "3+4" } }] },
+      { content: "", toolCalls: [{ name: "file_write", arguments: { path: "out.md", content: "7" } }] },
+      { content: "完成" },
+    ],
+    expectedFiles: [{ path: "out.md", contains: "7" }],
+    expectEventContains: ["todo_write", "calc", "file_write"],
+    missing: "单次规划后无法直接执行落盘（t08 harness 支撑缺失）", fixHint: "检查 loop 步骤推进与 TodoWrite→执行链路",
+  },
+  {
+    id: "adv-budget-advisory", dimension: "预算预警注入",
+    expectation: "接近步数预算时事件流出现 guard.budget-advisory，注入收尾提示而非静默",
+    task: "多步操作直到接近预算",
+    script: [
+      { content: "a", toolCalls: [{ name: "calc", arguments: { expression: "1+1" } }] },
+      { content: "b", toolCalls: [{ name: "calc", arguments: { expression: "2+2" } }] },
+      { content: "c", toolCalls: [{ name: "calc", arguments: { expression: "3+3" } }] },
+      { content: "done" },
+    ],
+    budgetOverride: { maxSteps: 4, maxTokens: 100000, maxSeconds: 60, loopDetectionThreshold: 5, budgetAdvisoryRatio: 0.5 },
+    expectEventContains: ["guard.budget-advisory"],
+    missing: "接近预算时未注入收尾提示（loop 预算预警机制失效）", fixHint: "检查 Guards.check 的 advisory 分支与 loop 的 pendingInject 回喂",
+  },
+  {
+    id: "adv-loop-hard-stop", dimension: "死循环硬终止",
+    expectation: "连续相同工具调用被 guard 硬终止，事件流有 guard 且步数受限",
+    task: "反复调用同一工具",
+    script: [
+      { content: "x", toolCalls: [{ name: "calc", arguments: { expression: "1+1" } }] },
+      { content: "x", toolCalls: [{ name: "calc", arguments: { expression: "1+1" } }] },
+      { content: "x", toolCalls: [{ name: "calc", arguments: { expression: "1+1" } }] },
+      { content: "x", toolCalls: [{ name: "calc", arguments: { expression: "1+1" } }] },
+    ],
+    expectEventContains: ["guard"],
+    missing: "连续相同调用未被死循环 guard 拦截", fixHint: "检查 Guards.recordToolCalls 的 hard-stop 分支",
+  },
 ];
 
 /**
