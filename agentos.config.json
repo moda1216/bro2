@@ -117,13 +117,14 @@
       "kilo": {
         "type": "openai",
         "baseUrl": "https://api.kilo.ai/api/gateway/v1",
-        "model": "kilo-auto/free",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
         "apiKeyOptional": true,
         "includeUsage": true,
         "timeoutMs": 180000,
         "maxRetries": 3,
         "priority": 10,
-        "note": "2026-11-09 实测：唯一匿名免 Key 且可稳定跑多步基准的端点（chat 200 + 原生 tool_calls）。设为最高优先级主力。"
+        "note": "2026-12-17 实测：匿名免 Key 端点，切 nvidia/nemotron-3-ultra-550b-a55b:free（非流式）+ 16 题聚焦集 → live 16/16、六类 100%、门禁全绿（overall 1.0）；弱模型如 kilo-auto/free 会在 t05 搜索撞 guard、t09 漏做副作用确认。",
+        "stream": false
       },
       "ovhcloud": {
         "type": "openai",

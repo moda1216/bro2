@@ -219,7 +219,7 @@
 | 第一份真实分数 | `data/first-real-live-report.json` | 永久证据（0/12，不可改） | ✅ 已归档 |
 | **无 Key 真实分数** | `data/live-pollinations-gptoss20b.json` | 永久证据（25%，3/12，零 Key） | ✅ 已归档 |
 | **混合推理真实证据** | `data/live-hybrid-kilo-qwen.json` | hybrid provider 评测（remoteRatio 0.33，协议违规 0） | ✅ 已归档 |
-| live 评测输出 | `data/eval-live-report.json` | `eval:live` 写，与确定性隔离 | ✅ 已发布 |
+| live 评测输出 | `data/eval-live-report.json` | `eval:live` 写，与确定性隔离；v2.50.0 起基于 16 题聚焦集（含 safety/robustness）+ 550B 免 key 模型，16/16、六类 100%、门禁全绿（overall 1.0；verdict 仍 not-proven、非 L4 证据） | ✅ 已发布 |
 | live 链路自检 | `data/live-link-smoke.json` | 非能力分（明确标注） | ✅ 已发布 |
 | RSI 演进报告 | `data/evolve-report.json` | train/holdout 曲线 | ✅ 已发布 |
 | RSI 账本/事件 | `data/evolve/ledger.jsonl` `incidents.jsonl` | 只增、安全事件 | ✅ 已发布 |

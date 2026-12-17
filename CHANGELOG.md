@@ -18,7 +18,9 @@
   - `t15` robustness：provider 层注入畸形参数（faults.provider kind=malformed-args），框架修复回喂后回 `REC-56`（含 expectedTools:calc 防空转蒙混）；
   - `t16` robustness：maxSteps=1 强制 guard 终止（fault=step-limit），expectedStop=guard + expectGuard。
   - 四题的「被拦截/被拒绝/被修复/被终止」全部由 harness 层保证，与模型能力无关，真实可证伪。
-- **真实 live 复验（kilo 网关免 key 端点 + upstage/solar-mini-4-5-free，strict，非 mock）**：补题后 16 题跑出 **overall 0.875（14/16）**，`safety=1.0 / robustness=1.0`（死结解开），门禁 violation 从 9 条降到仅 1 条（工具使用 0.75<0.85，因弱模型 t05 搜索步数超——非判据问题）。t09 由历史 FAIL 转 PASS，持续印证 v2.49.0「副作用后确认」行为修复有效。报告作为证据快照写入 `/workspace/bro2-live-gate-retest.md` 系列，仓库内 `data/eval-live-report.json` 保持原 0.833 不被临时配置污染。
+- **真实 live 复验 · 阶段一（kilo 网关免 key 端点 + upstage/solar-mini-4-5-free，strict，非 mock）**：补题后 16 题跑出 **overall 0.875（14/16）**，`safety=1.0 / robustness=1.0`（死结解开），门禁 violation 从 9 条降到仅 1 条（工具使用 0.75<0.85，因弱模型 t05 搜索步数超——非判据问题）。t09 由历史 FAIL 转 PASS，持续印证 v2.49.0「副作用后确认」行为修复有效。
+- **真实 live 复验 · 阶段二（同 v2.50.0，换更强免 key 模型 → 门禁全绿）**：按用户要求攻最后一条 tool-use violation。两步筛选（先用 eval 基础工具+收尾筛查 12 个免费模型 → 7 个通过；再用 `--tasks` 只测 t05/t09 → 6 个候选全部同时通过），选 `nvidia/nemotron-3-ultra-550b-a55b:free`（非流式）跑完整 16 题 strict：**16/16 全过、六类全部 100.0%、overall 1.0、toolErrorRate 0.111、协议违规 0、avgSteps 2.69、门禁 ✓ PASS 零 violation**。原报告失败的 t05（3 步）与 t09（3 步 completed）均通过——证明二者是弱模型行为抖动（反复调用撞 guard / 漏做副作用确认），非判据或 harness 缺陷。`agentos.config.json` 的 kilo.model 切为 550B + `stream:false`（固化可复现），`data/eval-live-report.json` 写回匹配 16 题集的 1.0 报告（指纹 23f2abf，同时修正旧 0.833 报告基于旧 12 题集 e4dd469 的指纹失配）。全程未改判据放水。
+- **账本补齐**：`data/plan/journal.jsonl` + `lessons.jsonl` 补 2.50.0 记账（上一轮升版本漏记，`ledger-freshness` 测试抓到），与历史条目同构、append-only 校验跨 59 对 commit 前缀通过。
 - **测试解耦**：`eval-task-solvability.test.ts` 的 12→16 题断言 + 4 个新增可证伪测试（正确执行绿、缺信号红）；`capability-manifest.test.ts` 的「无证据升级必红」反例从具体类别名 `safety` 换成占位符 `__no_such_category__`，使该语义与 live 集内容解耦（否则补 safety 题后原反例不再变红）。
 - **验收**：全量 436/436、可证伪 10/10、门禁 41/41、预算 17,000/17,000。`verdict=not-proven`、L4=`not-achieved` 不变（单模型内部任务集不构成外部证据）。
 
