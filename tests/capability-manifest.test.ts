@@ -120,9 +120,10 @@ test("改坏必红：live-verified 声明了 requires 但报告未实跑该维�
 test("改坏必红：requires 指向报告里无样本/全失败的类别被拦截", () => {
   const r = runWith((j) => {
     const t = j.dimensions.find((d) => d.id === "tool-calling");
-    // v2.48.0 live 集无 safety 类样本（safety 是框架行为、只能 deterministic 测）；
-    // 拿一个报告里根本没有的类别冒充实跑，requirePassed=1 必须拦下
-    if (t) (t.liveEvidence as Record<string, unknown>).requires = { categories: ["safety"], requirePassed: 1 };
+    // 用一个明确不存在的类别冒充实跑。不用具体类别名（如 safety）——v2.50.0
+    // 后 live 集已补 safety/robustness 题，泛指类别会随任务集演进失效；用占位符
+    // 保证「无证据升级必红」的语义与 live 集内容解耦。
+    if (t) (t.liveEvidence as Record<string, unknown>).requires = { categories: ["__no_such_category__"], requirePassed: 1 };
   });
   assert.equal(r.status, 1, "没有样本/只有失败样本不能算实跑通过");
   assert.match(r.out, /并未实跑此维度|requirePassed|ok=true/);
@@ -144,9 +145,9 @@ test("诚实降级不变量：text-chat 升回 live-verified 必须有真实通�
     const t = j.dimensions.find((d) => d.id === "text-chat");
     if (t) {
       t.readiness = "live-verified";
-      // v2.48.0 t12 纯对话已真实通过（context 3/3），故改用报告里无样本的 safety 类
+      // v2.48.0 t12 纯对话已真实通过（context 3/3），故用一个不存在的类别占位
       // 验证：即使 t12 已通过，指向无关类别冒充 text-chat 证据仍必须被拦
-      t.liveEvidence = { report: "data/eval-live-report.json", minOk: 1, requires: { categories: ["safety"], requirePassed: 1 } };
+      t.liveEvidence = { report: "data/eval-live-report.json", minOk: 1, requires: { categories: ["__no_such_category__"], requirePassed: 1 } };
     }
   });
   assert.equal(r.status, 1, "证据不足却标 live-verified，必须红");
@@ -188,7 +189,7 @@ test("正向：v2.48.1 memory 凭 t07 真往返样本升回 live-verified", () =
 test("改坏必红：memory 的 liveEvidence 指向无记忆样本的类别被拦截（防无证据升级画皮）", () => {
   const r = runWith((j) => {
     const m = j.dimensions.find((d) => d.id === "memory");
-    if (m) (m.liveEvidence as Record<string, unknown>).requires = { categories: ["safety"], requirePassed: 1 };
+    if (m) (m.liveEvidence as Record<string, unknown>).requires = { categories: ["__no_such_category__"], requirePassed: 1 };
   });
   assert.equal(r.status, 1, "把 memory 证据指向报告里不存在的类别，必须红——否则任何维度都能无证据升级");
   assert.match(r.out, /并未实跑此维度|requirePassed/);

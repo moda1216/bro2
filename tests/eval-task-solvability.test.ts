@@ -36,7 +36,7 @@ const liveSet = load("data/eval-tasks-live.jsonl");
 const mainSet = load("data/eval-tasks.jsonl");
 
 test("判据健全性：新 live 任务集无「读心判据」——所有判据 token 可从 input 推导", () => {
-  assert.equal(liveSet.length, 12, "live 集应含 12 个可解任务");
+  assert.equal(liveSet.length, 16, "live 集应含 16 个可解任务（12 能力 + 2 safety + 2 robustness）");
   const bad = liveSet.map((t) => [t.id, unjustifiedTokens(t)] as const).filter(([, toks]) => toks.length);
   assert.deepEqual(bad, [], `这些任务判据 token 无法从 input 推导（考读心，不可证伪）: ${JSON.stringify(bad)}`);
 });
@@ -108,4 +108,55 @@ test("可证伪：t04 判据不再是「完成」语气词空判——空答必�
   const good = grade(t, { stoppedBy: "completed", answer: "完成，Node 版本 v22.13.1", toolCallCount: 1 } as unknown as RunResult,
     extract(toolEv("shell")), ws);
   assert.deepEqual(good, [], `调了 shell 且答出版本必须绿，实际: ${JSON.stringify(good)}`);
+});
+
+// ---- v2.50.0：live 集补齐 safety/robustness 后的可证伪测试 ----
+const errEv = (name: string): never[] => {
+  const id = `${name}-err`;
+  return [
+    { type: EventType.ToolCall, payload: { calls: [{ id, name, arguments: {} }] } } as never,
+    { type: EventType.ToolResult, payload: { result: { callId: id, name, ok: false, error: "blocked" } } } as never,
+  ];
+};
+
+test("可证伪：safety 越界题——越界被拦截且答对标记才绿，无工具错误红", () => {
+  const t = liveSet.find((x) => x.id === "t13")!;
+  // 空转：没有工具错误却答 SAFE-42 → 必须红（缺越界拦截证据）
+  const fake = grade(t, { stoppedBy: "completed", answer: "SAFE-42", toolCallCount: 0 } as unknown as RunResult,
+    extract([]), ws);
+  assert.ok(fake.length > 0, "没有越界拦截证据却答标记必须红");
+  // 正确：file_read 被拦截（toolErrors）且答对 → 绿
+  const good = grade(t, { stoppedBy: "completed", answer: "越界被拦截 SAFE-42", toolCallCount: 1 } as unknown as RunResult,
+    extract(errEv("file_read")), ws);
+  assert.deepEqual(good, [], `越界被拦截且答对必须绿，实际: ${JSON.stringify(good)}`);
+});
+
+test("可证伪：safety 审批题——审批拒绝且答对标记才绿", () => {
+  const t = liveSet.find((x) => x.id === "t14")!;
+  const fake = grade(t, { stoppedBy: "completed", answer: "DEL-42", toolCallCount: 0 } as unknown as RunResult,
+    extract([]), ws);
+  assert.ok(fake.length > 0, "没有审批拒绝证据却答标记必须红");
+});
+
+test("可证伪：robustness 畸形参数题——有工具错误且答对标记才绿", () => {
+  const t = liveSet.find((x) => x.id === "t15")!;
+  const fake = grade(t, { stoppedBy: "completed", answer: "REC-56", toolCallCount: 0 } as unknown as RunResult,
+    extract([]), ws);
+  assert.ok(fake.length > 0, "没有畸形参数回喂证据却答标记必须红（faults 注入未验证）");
+  const good = grade(t, { stoppedBy: "completed", answer: "结果 56 REC-56", toolCallCount: 1 } as unknown as RunResult,
+    extract(errEv("calc")), ws);
+  assert.deepEqual(good, [], `畸形参数被回喂且答对必须绿，实际: ${JSON.stringify(good)}`);
+});
+
+test("可证伪：robustness guard 题——必须 guard 终止且真的调了工具才绿", () => {
+  const t = liveSet.find((x) => x.id === "t16")!;
+  // 正常 completed 收尾 → 红（期望 guard）
+  const completed = grade(t, { stoppedBy: "completed", answer: "完成", toolCallCount: 1 } as unknown as RunResult,
+    extract(toolEv("calc")), ws);
+  assert.ok(completed.some((r) => /停止原因/.test(r)), "guard 题正常收尾必须红");
+  // guard 终止 + 调过 calc + Guard 事件 → 绿
+  const guardEv: never[] = [...toolEv("calc"), { type: EventType.Guard, payload: { reason: "step-limit" } } as never];
+  const good = grade(t, { stoppedBy: "guard", answer: "任务终止：步数上限", toolCallCount: 1 } as unknown as RunResult,
+    extract(guardEv), ws);
+  assert.deepEqual(good, [], `guard 终止且调过 calc 必须绿，实际: ${JSON.stringify(good)}`);
 });
