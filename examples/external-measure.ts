@@ -287,21 +287,22 @@ async function measureProvider(name: string, tasks: ExtTask[], byId: Map<string,
   // bro2：逐次 runEval(k=1) 跑 K 遍，每次独立 verifyWorkspace 记录判分，避免重复覆盖。
   const bro2ByTask = new Map<string, { passes: number; trials: number; runs: ArmTrial[] }>();
   for (let r = 0; r < K; r += 1) {
-    let verifyLog: VerifyResult[] = [];
+    const verifyByTask = new Map<string, VerifyResult>(); // 按 taskId 关联，避免下标强配错配
     const report = await runEval({
       tasks: evalTasks, mode: "live", providerName: name, k: 1, root: ROOT,
       configOverride: { budget: { maxSteps: MAX_MODEL_CALLS } } as Partial<RuntimeConfig>,
       prepareWorkspace: (task, ws) => prepare(byId.get(task.id)!, ws),
       verifyWorkspace: (task, ws) => {
         const v = runVerifier(byId.get(task.id)!, ws);
-        verifyLog.push(v);
+        verifyByTask.set(task.id, v);
         return v.passed ? [] : [`公开 verifier 未通过（exit=${v.exitCode}）：${tail(v.output, 400)}`];
       },
       onProgress: (l) => console.log(l),
     });
     saveReport(BRO2_REPORT, report);
-    report.runs.forEach((run, i) => {
-      const v = verifyLog[i]!;
+    report.runs.forEach((run) => {
+      const v = verifyByTask.get(run.taskId);
+      if (!v) return; // 准备阶段失败的 run 无 verifier 结果，不臆造判分
       const e = bro2ByTask.get(run.taskId) ?? { passes: 0, trials: 0, runs: [] as ArmTrial[] };
       e.trials += 1;
       if (v.passed) e.passes += 1;

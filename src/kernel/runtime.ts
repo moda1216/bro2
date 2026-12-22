@@ -62,6 +62,7 @@ export class Runtime {
   private readonly services = new Map<string, unknown>();
   private readonly plugins = new Map<string, { disposers: Array<() => void>; definition: PluginDefinition }>();
   private collecting: Array<() => void> | null = null;
+  private loading: Promise<unknown> = Promise.resolve(); // 串行化插件 setup，防全局 collecting 并发错配
 
   constructor(config: RuntimeConfig) {
     this.config = config;
@@ -113,22 +114,27 @@ export class Runtime {
     await this.bus.emit(event);
   }
 
-  /** 加载插件：失败时回滚所有已注册副作用。 */
+  /** 加载插件：失败时回滚所有已注册副作用。全局 collecting 要求 setup 串行，避免并发错配。 */
   async loadPlugin(def: PluginDefinition): Promise<PluginHandle> {
-    if (this.plugins.has(def.name)) throw new Error(`插件已加载: ${def.name}`);
+    const gate = this.loading; // 串行锁：等前一个 setup 完成后再进入
+    let release!: () => void;
+    this.loading = new Promise<void>((r) => { release = r; });
+    await gate;
+    if (this.plugins.has(def.name)) { release(); throw new Error(`插件已加载: ${def.name}`); }
     const disposers: Array<() => void> = [];
     const prev = this.collecting;
     this.collecting = disposers;
     try {
       await def.setup(this);
     } catch (err) {
-      this.collecting = prev;
       for (const d of disposers.reverse()) {
         try { d(); } catch { /* ignore */ }
       }
       throw err;
+    } finally {
+      this.collecting = prev;
+      release();
     }
-    this.collecting = prev;
     this.plugins.set(def.name, { disposers, definition: def });
     const self = this;
     return {

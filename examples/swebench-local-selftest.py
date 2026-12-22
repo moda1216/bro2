@@ -116,14 +116,23 @@ def main() -> int:
     log(TAG, f"选题 {len(rows)} django 题 model={MODEL} repeat={args.repeat}")
 
     preds_path = ROOT / args.preds
-    if args.regen or not preds_path.exists():
+    # 缓存 key 绑定 model/repeat/limit：换模型或改重复数/题数时旧缓存即失效，
+    # 否则报告会把 A 模型的 patch 记到 B 模型名下（P1-6）。
+    meta = {"model": MODEL, "repeat": args.repeat, "limit": args.limit, "repo": args.repo}
+    preds = None
+    if not args.regen and preds_path.exists():
+        try:
+            cached = json.loads(preds_path.read_text())
+            if cached.get("meta") == meta:
+                preds = {int(k): v for k, v in cached["preds"].items()}
+                log(TAG, f"复用已缓存 patch {preds_path}")
+        except Exception:
+            preds = None
+    if preds is None:
         preds = build_predictions(rows, args.repeat, MODEL)
         preds_path.parent.mkdir(parents=True, exist_ok=True)
-        preds_path.write_text(json.dumps({str(k): v for k, v in preds.items()}, ensure_ascii=False))
-        log(TAG, f"patch 已缓存 {preds_path}")
-    else:
-        preds = {int(k): v for k, v in json.loads(preds_path.read_text()).items()}
-        log(TAG, f"复用已缓存 patch {preds_path}")
+        preds_path.write_text(json.dumps({"meta": meta, "preds": {str(k): v for k, v in preds.items()}}, ensure_ascii=False))
+        log(TAG, f"patch 已缓存 {preds_path} (meta={meta})")
 
     out_path = ROOT / args.out
     resolved_n = 0

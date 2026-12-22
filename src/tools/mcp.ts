@@ -89,10 +89,14 @@ export class StdioConnector implements Connector {
     this.child = spawn(options.command, options.args ?? [], {
       cwd: options.cwd,
       stdio: ["pipe", "pipe", "pipe"],
+      detached: true, // 独立进程组：close 时 kill(-pid) 杀整组，杜绝孙进程泄漏
     });
     this.child.stdout.setEncoding("utf8");
     this.child.stdout.on("data", (chunk: string) => this.onData(chunk));
     this.child.stderr.on("data", () => undefined);
+    // command 不存在/无法启动会发 error；不监听则未捕获 ENOENT 直接崩掉主进程。
+    this.child.on("error", (e) => this.failAll(e));
+    this.child.stdin.on("error", (e) => this.failAll(e));
     this.child.on("close", () => {
       this.closed = true;
       for (const [, p] of this.pending) {
@@ -101,6 +105,16 @@ export class StdioConnector implements Connector {
       }
       this.pending.clear();
     });
+  }
+
+  /** 把挂起请求全部以同一错误拒绝并标记关闭，供 error/close 复用。 */
+  private failAll(err: Error): void {
+    this.closed = true;
+    for (const [, p] of this.pending) {
+      clearTimeout(p.timer);
+      p.reject(err);
+    }
+    this.pending.clear();
   }
 
   private onData(chunk: string): void {
@@ -153,13 +167,8 @@ export class StdioConnector implements Connector {
 
   close(): void {
     if (this.closed) return;
-    this.closed = true;
-    for (const [, p] of this.pending) {
-      clearTimeout(p.timer);
-      p.reject(new Error("连接器关闭"));
-    }
-    this.pending.clear();
-    this.child.kill();
+    this.failAll(new Error("连接器关闭"));
+    try { if (this.child.pid) process.kill(-this.child.pid, "SIGKILL"); } catch { /* 组已退出 */ }
   }
 }
 
@@ -173,7 +182,7 @@ export async function mountConnector(runtime: Runtime, registry: ToolRegistry, c
         name: `${connector.name}.${t.name}`,
         description: `[连接器 ${connector.name}] ${t.description}`,
         parameters: t.inputSchema,
-        risk: RiskLevel.Safe,
+        risk: RiskLevel.Write, // 外部工具不可信：不得标 Safe 绕过权限分级
         source: connector.name,
         handler: async (args) => connector.callTool(t.name, args),
       });
@@ -184,11 +193,12 @@ export async function mountConnector(runtime: Runtime, registry: ToolRegistry, c
     connector.close();
     throw err;
   }
-  runtime.register(`connector.${connector.name}`, { name: connector.name, tools: defs.length });
+  const unregister = runtime.register(`connector.${connector.name}`, { name: connector.name, tools: defs.length });
   return () => {
     for (const d of disposers.reverse()) {
       try { d(); } catch { /* ignore */ }
     }
+    try { unregister(); } catch { /* ignore */ }
     connector.close();
   };
 }

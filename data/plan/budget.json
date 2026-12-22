@@ -7,7 +7,7 @@
   },
   "limits": {
     "sourceFiles": 92,
-    "sourceLines": 17000,
+    "sourceLines": 17050,
     "maxFileLines": 700,
     "minTestToSourceRatio": 0.15
   },

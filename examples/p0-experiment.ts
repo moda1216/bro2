@@ -143,10 +143,12 @@ type TrialClass = "valid" | "rate_limit" | "provider_error" | "exception" | "emp
 function classifyTrial(r: Record<string, unknown>): { valid: boolean; cls: TrialClass; reason: string } {
   const status = String(r.status ?? "");
   const stop = String(r.stoppedBy ?? "");
-  const errRaw = [r.error, ...((r.reasons as string[]) ?? []), r.verifierOutput].filter(Boolean).join(" ");
+  // 只扫 error/reasons，绝不扫 verifierOutput：pytest 输出里的断言值/行号/计数含 "429" 会误判限流（P1-8）。
+  const errRaw = [r.error, ...((r.reasons as string[]) ?? [])].filter(Boolean).join(" ");
   const err = errRaw.toLowerCase();
-  // 限流：kilo 免费账户硬限流 PROMOTION_MODEL_LIMIT_REACHED / 429 / rate_limit_exceeded
-  if (/429|promotion_model_limit_reached|rate_limit_exceeded|rate.?limit|too many requests|promotion model limit/.test(err)) {
+  // 429 仅由明确的 HTTP 状态字段判定；文本里只认带语义的限流关键词，不认裸 429。
+  const httpStatus = Number(r.httpStatus ?? 0);
+  if (httpStatus === 429 || /promotion_model_limit_reached|rate_limit_exceeded|rate.?limit|too many requests|promotion model limit/.test(err)) {
     return { valid: false, cls: "rate_limit", reason: "端点限流(429/PROMOTION_MODEL_LIMIT_REACHED)" };
   }
   if (status === "provider_error" || stop === "provider_error") {
@@ -155,10 +157,11 @@ function classifyTrial(r: Record<string, unknown>): { valid: boolean; cls: Trial
   if (status === "error" || stop === "exception") {
     return { valid: false, cls: "exception", reason: "运行异常/模型请求失败" };
   }
-  // 端点返回了内容但几乎没产出（0 步/0 token）且 verifier 失败，视为 empty（疑似端点空响应）
-  const steps = Number(r.steps ?? 0), tokens = Number(r.tokens ?? 0);
-  if (r.verifierPassed !== true && steps <= 1 && tokens <= 100) {
-    return { valid: false, cls: "empty", reason: "近乎空响应(≤1步/≤100token)且未通过 verifier" };
+  // 近乎空响应：用 steps/modelCalls 判定。不依赖 tokens——minimal arm 返回对象无 tokens 字段（恒 0），
+  // 会把能力失败误判成 empty 并徒劳重试（P2-5）。
+  const steps = Number(r.steps ?? 0), modelCalls = Number(r.modelCalls ?? steps);
+  if (r.verifierPassed !== true && steps <= 1 && modelCalls <= 1) {
+    return { valid: false, cls: "empty", reason: "近乎空响应(≤1步/≤1模型调用)且未通过 verifier" };
   }
   return { valid: true, cls: "valid", reason: "正常完成，verifier 结果可用于统计" };
 }
@@ -210,9 +213,11 @@ async function runMinimalArm(t: ReturnType<typeof loadTasks>[number], provider: 
     }];
     let modelCalls = 0, steps = 0;
     while (modelCalls < MAX_STEPS) {
+      await throttle(); // 每次模型调用前节流，不只 trial 边界（P1-9）
       let resp;
       try { resp = await provider.complete({ messages: msgs as never, tools: tools as never, temperature: 0 }); }
-      catch (e) { return { status: "error", error: e instanceof Error ? e.message : String(e), modelCalls, steps }; }
+      catch (e) { markCallEnd(); return { status: "error", error: e instanceof Error ? e.message : String(e), modelCalls, steps }; }
+      markCallEnd();
       modelCalls += 1;
       if (resp.toolCalls.length === 0) break;
       (msgs as never[]).push({ role: "assistant", content: resp.content, toolCalls: resp.toolCalls } as never);

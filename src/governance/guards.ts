@@ -113,7 +113,10 @@ export class Guards {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(new Error("超过墙钟上限")), this.config.maxSeconds * 1000);
     const onAbort = () => controller.abort(external?.reason);
-    if (external) external.addEventListener("abort", onAbort, { once: true });
+    if (external) {
+      if (external.aborted) controller.abort(external.reason); // 传入前已取消：不能漏掉
+      else external.addEventListener("abort", onAbort, { once: true });
+    }
     return {
       controller,
       cleanup: () => {

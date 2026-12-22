@@ -29,6 +29,8 @@ export interface DiagResult {
   diagnostics: Diagnostic[];
   /** 未解析的原始输出尾部，供人工核对 */
   raw: string;
+  /** 区分超时/取消/spawn 失败与正常非零退出，避免把失败当成功证据 */
+  err?: string;
 }
 
 /** 从项目文件推断测试命令；推不出就返回 null（调用方必须如实说「不知道怎么跑」）。 */
@@ -111,7 +113,7 @@ export function parseDiagnostics(out: string): { diagnostics: Diagnostic[]; tota
   return { diagnostics, total, failed };
 }
 
-function run(cwd: string, command: string, timeoutMs: number): Promise<{ code: number | null; out: string }> {
+function run(cwd: string, command: string, timeoutMs: number, signal?: AbortSignal): Promise<{ code: number | null; out: string; err?: string }> {
   return new Promise((resolve) => {
     // NODE_TEST_CONTEXT 会让子进程的 node --test 认为自己是父测试的子任务，
     // 从而吞掉失败退出码——诊断工具绝不能继承它。
@@ -119,34 +121,39 @@ function run(cwd: string, command: string, timeoutMs: number): Promise<{ code: n
     delete env.NODE_TEST_CONTEXT;
     const child = spawn("sh", ["-c", command], { cwd, stdio: ["ignore", "pipe", "pipe"], env, detached: true });
     let out = "";
+    let done = false;
     const append = (d: Buffer) => { if (out.length < 60_000) out += d.toString(); };
     const killTree = () => { try { if (child.pid) process.kill(-child.pid, "SIGKILL"); } catch { /* 组已退出 */ } };
+    const finish = (code: number | null, err?: string) => { if (!done) { done = true; clearTimeout(timer); signal?.removeEventListener("abort", onAbort); resolve({ code, out, err }); } };
     child.stdout?.on("data", append);
     child.stderr?.on("data", append);
-    const timer = setTimeout(() => { killTree(); resolve({ code: null, out }); }, timeoutMs);
-    child.on("error", () => { clearTimeout(timer); resolve({ code: null, out }); });
-    child.on("close", (code) => { clearTimeout(timer); resolve({ code, out }); });
+    const timer = setTimeout(() => { killTree(); finish(null, "超时"); }, timeoutMs);
+    const onAbort = () => { killTree(); finish(null, "已取消"); };
+    if (signal) { if (signal.aborted) onAbort(); else signal.addEventListener("abort", onAbort, { once: true }); }
+    child.on("error", (e) => finish(null, `spawn 失败: ${e.message}`));
+    child.on("close", (code) => finish(code));
   });
 }
 
 export async function runDiagnostics(
   root: string,
-  opts: { command?: string; timeoutMs?: number } = {},
+  opts: { command?: string; timeoutMs?: number; signal?: AbortSignal } = {},
 ): Promise<DiagResult> {
   const command = opts.command ?? detectTestCommand(root);
   if (!command) {
     return { ok: false, command: "", code: null, total: null, failed: null, diagnostics: [], raw: "未识别项目类型：请显式提供 command 参数" };
   }
-  const { code, out } = await run(root, command, opts.timeoutMs ?? 120_000);
+  const { code, out, err } = await run(root, command, opts.timeoutMs ?? 120_000, opts.signal);
   const parsed = parseDiagnostics(out);
   return {
-    ok: code === 0,
+    ok: code === 0 && !err,
     command,
     code,
     total: parsed.total,
     failed: parsed.failed,
     diagnostics: parsed.diagnostics,
     raw: out.trim().slice(-1500),
+    ...(err ? { err } : {}),
   };
 }
 
@@ -154,7 +161,8 @@ export async function runDiagnostics(
 export function formatDiagnostics(r: DiagResult): string {
   if (r.ok) return `诊断通过：\`${r.command}\`${r.total !== null ? `（${r.total} 项）` : ""}`;
   if (r.diagnostics.length === 0) {
-    return `诊断失败（exit=${r.code ?? "timeout"}）：\`${r.command}\`\n--- 输出尾部 ---\n${r.raw || "(空)"}`;
+    const why = r.err ?? `exit=${r.code ?? "unknown"}`;
+    return `诊断失败（${why}）：\`${r.command}\`\n--- 输出尾部 ---\n${r.raw || "(空)"}`;
   }
   const head = r.total !== null
     ? `${r.failed} / ${r.total} 项失败：`

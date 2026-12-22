@@ -4,7 +4,8 @@
  */
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { defineTool, RiskLevel } from "../registry.ts";
 import type { ToolDef } from "../registry.ts";
@@ -33,7 +34,7 @@ export const shell = defineTool({
       const child = spawn("sh", ["-c", args.command], { cwd: chk.resolved, stdio: ["ignore", "pipe", "pipe"], detached: true });
       let out = "", err = "", done = false;
       const killTree = () => { try { if (child.pid) process.kill(-child.pid, "SIGKILL"); } catch { /* 组已退出 */ } };
-      const finish = (text: string) => { if (!done) { done = true; clearTimeout(timer); resolve(text); } };
+      const finish = (text: string) => { if (!done) { done = true; clearTimeout(timer); ctx.signal?.removeEventListener("abort", onAbort); resolve(text); } };
       const timer = setTimeout(() => { killTree(); finish("执行失败: 超时 30000ms，已杀整组进程"); }, 30000);
       const onAbort = () => { killTree(); finish("执行失败: 已取消，已杀整组进程"); };
       ctx.signal?.addEventListener("abort", onAbort, { once: true });
@@ -314,7 +315,7 @@ export const videoGenerate = defineTool({
       if (frame.startsWith("data:")) frameBuf = Buffer.from(frame.split(",")[1] ?? "", "base64");
       else if (frame && existsSync(frame)) frameBuf = readFileSync(frame);
       const frameHash = frameBuf ? createHash("sha256").update(frameBuf).digest("hex").slice(0, 16) : "";
-      const tmpDir = join(dirname(v.resolved), "__frames");
+      const tmpDir = mkdtempSync(join(tmpdir(), "agentos-frames-")); // 唯一目录：并发调用不互相覆盖/删帧
       let input: string[];
       if (frameBuf) {
         mkdirSync(tmpDir, { recursive: true });
@@ -323,13 +324,17 @@ export const videoGenerate = defineTool({
       } else input = ["-f", "lavfi", "-i", "color=c=navy:s=320x240:r=24"];
       const meta = frameHash ? ["-metadata", `comment=firstframe:${frameHash}`] : [];
       const args = (inp: string[]) => ["-y", ...inp, "-t", String(sec), "-frames:v", String(sec * 24), "-pix_fmt", "yuv420p", ...meta, v.resolved];
-      let r = spawnSync("ffmpeg", args(input), { timeout: 30_000 });
-      // 极小图/异常图会让帧序列编码失败：降级 lavfi，但首帧 hash 仍真实计算并烧进产物，不伪造。
-      if (r.status !== 0 && frameBuf) {
-        r = spawnSync("ffmpeg", args(["-f", "lavfi", "-i", "color=c=navy:s=320x240:r=24"]), { timeout: 30_000 });
-        origin = `mock-firstframe-demo（首帧已消费 sha256:${frameHash}，像素因图过小降级纯色，非 AI 生成）`;
-      } else origin = frameHash ? `mock-firstframe-demo（首帧已消费·像素已编码 sha256:${frameHash}，非 AI 生成）` : "mock-color-demo（未提供首帧）";
-      if (frameBuf) rmSync(tmpDir, { recursive: true, force: true });
+      let r: ReturnType<typeof spawnSync>;
+      try {
+        r = spawnSync("ffmpeg", args(input), { timeout: 30_000 });
+        // 极小图/异常图会让帧序列编码失败：降级 lavfi，但首帧 hash 仍真实计算并烧进产物，不伪造。
+        if (r.status !== 0 && frameBuf) {
+          r = spawnSync("ffmpeg", args(["-f", "lavfi", "-i", "color=c=navy:s=320x240:r=24"]), { timeout: 30_000 });
+          origin = `mock-firstframe-demo（首帧已消费 sha256:${frameHash}，像素因图过小降级纯色，非 AI 生成）`;
+        } else origin = frameHash ? `mock-firstframe-demo（首帧已消费·像素已编码 sha256:${frameHash}，非 AI 生成）` : "mock-color-demo（未提供首帧）";
+      } finally {
+        rmSync(tmpDir, { recursive: true, force: true }); // 无论成功/异常都清理唯一帧目录
+      }
       if (r.status !== 0) throw new Error(`ffmpeg 演示失败: ${(r.stderr ?? "").toString().slice(-160)}`);
     }
     return { content: `视频已生成：${args.path}（${statSync(v.resolved).size} B，来源=${origin}）`, meta: { mode, artifactPath: String(args.path), origin } };

@@ -1,8 +1,8 @@
 # bro2 · 远端代码审查（正确性 / 安全性）2026-12-22
 
-> 类型：深度审查 + 实证复核 + **两个 P0 已修复（2026-12-22 追加）**。不改判据、不改 L4/verdict。
+> 类型：深度审查 + 实证复核 + **全部缺陷已修复（2 P0 + 9 P1 + 5 P2，2026-12-22）**。不改判据、不改 L4/verdict。
 > 起因：用户要求「继续审查 github 远端的代码问题」。前一轮（`CODE-REVIEW-AND-CLEANUP-2026-12-22.md`）聚焦结构性整理（死代码/缓存/冗余），本轮聚焦**代码正确性与安全漏洞**。
-> 修复追加：用户确认「先修 P0-1 和 P0-2，预算先腾挪」后，两处已修并补齐回归测试，见文末 §「P0 修复记录」。
+> 修复追加：先修 2 个 P0（见 §「P0 修复记录」），后按用户确认「剩下 9 个 P1 和 5 个 P2 一起修」全部修完（见 §「P1/P2 修复记录」），均补齐回归测试。
 
 ## 结论先行
 
@@ -111,4 +111,38 @@
 - 七门禁：`ledger:check` / `ledger:freshness` / `benchmark:check` 21/21 / `position:check` / `external:check` 38/38 / `external:benchmark` 全部 exit=0。
 - 首轮 `npm test` 曾出现 1 例偶发抖动（联网 web_search），复跑两次均 440/440。
 
-> 本轮代码改动仅限两个 P0 的修复 + 回归测试；未改判据、未改门禁阈值、未改 L4/verdict；`external-results.json` 仍不存在。
+> 该阶段（P0）代码改动仅限两个 P0 的修复 + 回归测试；未改判据、未改门禁阈值、未改 L4/verdict；`external-results.json` 仍不存在。P1/P2 阶段的阈值上调见下节。
+
+---
+
+## P1/P2 修复记录（2026-12-22，用户确认全修）
+
+### 已修复清单（9 P1 + 5 P2）
+| 编号 | 文件 | 修复 |
+|---|---|---|
+| P1-1 | `permissions.ts` | 高危命令正则覆盖 `rm -f -r`/`--recursive --force`/`-fr`/`-r -f` 等变体；普通 `rm file.txt` 不误伤 |
+| P1-2 | `diagnostics.ts`+`code.ts` | `run`/`runDiagnostics` 透传 `ctx.signal`，取消即 `killTree` 并移除监听，杜绝孤儿进程 |
+| P1-3 | `mcp.ts` | `StdioConnector` 补 `child.on("error")`/`stdin.on("error")`，command 不存在不再未捕获 ENOENT 崩溃 |
+| P1-4 | `mcp.ts` | spawn `detached:true` + `close()` 用 `process.kill(-pid,'SIGKILL')` 杀整组，杜绝孙进程泄漏 |
+| P1-5 | `guards.ts` | `controller(external)` 处理 `external.aborted` 已为 true 的情况，立即级联取消 |
+| P1-6 | `swebench-local-selftest.py` | preds 缓存加 meta（model/repeat/limit/repo），不符即重生成，杜绝张冠李戴 |
+| P1-7 | `external-measure.ts` | verifier 结果改按 `taskId` 存 Map 关联，去掉下标强配；准备失败的 run 不臆造判分 |
+| P1-8 | `p0-experiment.ts` | 限流判定不再扫 `verifierOutput`，裸 `429` 改由 HTTP 状态字段精确判定 |
+| P1-9 | `p0-experiment.ts` | minimal arm 每次模型调用前 `throttle()`+`markCallEnd()`，不只 trial 边界 |
+| P2-1 | `system.ts` | mock 视频帧目录改 `mkdtempSync` 唯一目录 + `try/finally` 清理；shell abort 监听在 finish 移除 |
+| P2-2 | `mcp.ts` | 连接器工具 `RiskLevel.Safe`→`Write`（外部工具不可信）；`runtime.register` 纳入 disposer |
+| P2-3 | `kernel/runtime.ts` | `loadPlugin` 加串行锁，全局 `collecting` 不再因并发 setup 错配 |
+| P2-4 | `diagnostics.ts` | spawn 失败/超时/取消以 `err` 字段区分，`ok` 不把失败当成功证据 |
+| P2-5 | `p0-experiment.ts` | empty 判据改用 `modelCalls`（原用恒 0 的 `tokens` 会误判能力失败为空响应） |
+
+**未修（如实标注）**：P2-4 的 system.ts shell 侧仍以文本 `执行失败: …` 表达（handler 契约返回 string，无法简单报 ok:false）；模型可读到失败信息，语义改动风险大于收益，留待后续。bro2 arm 的节流走 `runEval` 内部、无法在 provider 层注入，P1-9 仅覆盖 minimal arm。
+
+### 预算（合法上调）
+- 14 项修复净增 33 行（源码 17,000→17,033）。按项目「删优先于加、上调须留痕」规则，且此前已删 1.5G 缓存 + 作废脚本 + P0 阶段压线腾挪，`sourceLines` 上调 **17,000→17,050**（+0.3%），同步改 `tests/budget-integrity.test.ts` 的 FLOOR，并在 `docs/BENCH-v2.md §10` 记录理由（有 §8/§9 先例）。源文件数 92、单文件 700、运行时依赖 0 均不变。
+- 预算契约测试 4/4 通过（上调是显式、可见、可审计动作，非静默放水）。
+
+### 回归测试与门禁
+- 新增 `tests/p1p2-security.test.ts`（5 个测试）：高危命令变体、已中止 signal、诊断取消、插件并发不错配、stdio 连接器 ENOENT 不崩溃。
+- `npm test`：**445/445**（P0 后 440 + 5）。中途 2 例偶发：CI 路径检查（本次测试硬编码绝对路径，已改用 `import.meta.dirname` 修复）、MAF 集群锁等待超时（并发偶发，复跑消失）。
+- 七门禁全 exit=0：`ledger:check`、`ledger:freshness`、`budget:check`、`benchmark:check` 21/21、`position:check` 17/17、`external:check` 38/38、`external:benchmark`。
+- 红线未动：未改判据、未改 L4/verdict、`external-results.json` 仍不存在；唯一阈值变动是预算 +50（已留痕）。

@@ -39,11 +39,12 @@ function loadBudget(): Budget {
   return JSON.parse(readFileSync(join(ROOT, "data", "plan", "budget.json"), "utf8")) as Budget;
 }
 
-// 冻结下限：v2.36.0 显式上调 sourceLines 至 16750（MAF 接真实 Agent Loop；理由见 docs/BENCH-v2.md §8）。
+// 冻结下限：v2.36.0 上调 sourceLines 至 16750（MAF 接真实 Agent Loop）；v2.51.3 再上调至 17050
+// （P1×9 + P2×5 正确性/安全修复：越权绕过、子进程崩溃、判分错误；理由见 docs/BENCH-v2.md §8）。
 // 其余阈值仍为 v2.25.0 发布值。上调任一数值都必须同步改这里并写明理由。
 const FLOOR = {
   sourceFiles: 92,
-  sourceLines: 17000,
+  sourceLines: 17050,
   maxFileLines: 700,
   minTestToSourceRatio: 0.15,
 } as const;

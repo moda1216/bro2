@@ -134,7 +134,7 @@ export const diagnosticsTool = defineTool({
   handler: async (args, ctx) => {
     const root = rootOf(ctx, args.path);
     const command = typeof args.command === "string" && args.command.trim() ? args.command : undefined;
-    return formatDiagnostics(await runDiagnostics(root, { command }));
+    return formatDiagnostics(await runDiagnostics(root, { command, signal: ctx.signal }));
   },
 });
 

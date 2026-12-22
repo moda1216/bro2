@@ -31,7 +31,8 @@ export interface PermissionCheck {
 
 /** 高危命令模式：命中即提升为审批或拒绝。 */
 const DANGEROUS_COMMAND = [
-  /\brm\s+-[a-z]*r[a-z]*f/i,
+  // 递归删除的多种写法：短选项任意组合/顺序、长选项、分散的 -r -f
+  /\brm\b.*(\s-[a-z]*[rf]|\s--(recursive|force))/i,
   /\b(sudo|mkfs|dd\s+if=|format)\b/i,
   />\s*\/etc\//,
   /\bchmod\s+-R\s+777/i,

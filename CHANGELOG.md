@@ -8,6 +8,17 @@
 > 发布动作（强制）：feature 完成 → `npm run project:status` 全绿 → `git tag -a vX.Y.Z` → 追加本条目 → 同步 [DELIVERABLES.md](./DELIVERABLES.md) §3 状态。
 > 产出物管理三件套：`DELIVERABLES.md`（登记册）· `CHANGELOG.md`（本文件）· `ROADMAP.md`（演进）。
 
+## [2.51.3] — 2026-12-22 · 远端代码审查修复：2 P0 + 9 P1 + 5 P2（PATCH）
+
+- **目标**：用户要求「继续审查 github 远端的代码问题」，确认后「先修 P0-1/P0-2，预算先腾挪」，继而「剩下 9 个 P1 和 5 个 P2 一起修」。坚持不改判据/不写 external-results/不改 L4·verdict。
+- **2 P0（实证可复现，已修）**：① 拼错工具名绕过权限——loop 层 `!def` 放行、runtime 层 `shel→shell` 修复后执行却不复查权限；改为 loop 层用同一 `fuzzyToolName` 预判修复名并对之做权限检查，原始 call 仍交 runtime 修复+发 `tool.repair` 事件（审计契约不变）。② 符号链接末段逃逸——`validatePath` 只对父目录 realpath；改为对已存在目标本身 realpath 复查白名单。
+- **9 P1（已修）**：高危命令弱黑名单（`rm -f -r` 等变体）、诊断未透传 signal（取消后孤儿）、stdio 连接器 ENOENT 未捕获崩溃、close 未杀进程组、guards 忽略已中止 signal、SWE-bench 缓存 key 不绑定 model/repeat、external-measure verifier 下标强配、p0 限流误判（扫 verifierOutput/裸 429）、p0 节流只在 trial 边界。
+- **5 P2（已修）**：mock 视频固定帧目录并发删帧、mcp 工具 Safe 绕过权限、插件并发加载 collecting 错配、spawn 失败被当成功、p0 empty 判据用恒 0 的 tokens。
+- **未修（如实标注）**：P2-4 shell 侧仍用文本表达失败（handler 契约返回 string）；bro2 arm 节流走 runEval 内部无法注入，P1-9 仅覆盖 minimal arm。
+- **预算**：P0 阶段等价压缩压线 17,000/17,000；P1/P2 净增 33 行，按规则小幅合法上调 `sourceLines` 17,000→17,050（+0.3%），同步改 `tests/budget-integrity.test.ts` FLOOR，理由见 `docs/BENCH-v2.md §10`。
+- **验证**：新增 `tests/p0-security.test.ts`（2）+ `tests/p1p2-security.test.ts`（5）；全量 `npm test` **445/445**；七门禁全绿（ledger/freshness/budget/benchmark 21/21/position 17/17/external 38/38/external:benchmark）；预算契约 4/4。
+- **留痕**：`docs/REMOTE-CODE-REVIEW-2026-12-22.md`（已登记 INDEX.md）。
+
 ## [2.51.2] — 2026-12-22 · Code review 与项目有效性审核整理（PATCH）
 
 - **目标**：用户要求「对 bro2 做 code review，去除无关代码或文件，对整个项目做有效性审核和整理」。坚持只读审查 + 保守清理，不改判据/不写 external-results/不改 L4·verdict。
