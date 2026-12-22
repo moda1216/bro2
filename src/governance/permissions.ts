@@ -3,7 +3,7 @@
  *
  * 如实标注：这是应用层路径白名单沙箱，不是 OS 级隔离（bwrap/Landlock/Seatbelt）。
  */
-import { resolve, sep, isAbsolute, relative, normalize } from "node:path";
+import { resolve, isAbsolute, relative, normalize } from "node:path";
 import { realpathSync, existsSync } from "node:fs";
 import type { ToolDef } from "../tools/registry.ts";
 import { RiskLevel } from "../tools/registry.ts";
@@ -74,15 +74,12 @@ export class PermissionPolicy {
     if (isAbsolute(input) && !this.isWithinAllowed(target)) {
       return { ok: false, resolved: target, reason: `绝对路径越出沙箱白名单: ${input}` };
     }
-    // 已存在的父目录做 realpath，阻断符号链接逃逸
+    // 对已存在的目标本身做 realpath：父目录 realpath 不足以拦住末段 symlink 逃逸。
+    // 目标不存在（新建文件）时退回父目录校验，保证写入仍在白名单内。
     try {
-      const parent = resolve(target, "..");
-      if (existsSync(parent)) {
-        const realParent = realpathSync(parent);
-        const resolvedReal = resolve(realParent, target.slice(target.lastIndexOf(sep) + 1));
-        if (!this.isWithinAllowed(resolvedReal)) {
-          return { ok: false, resolved: target, reason: "符号链接指向白名单之外" };
-        }
+      const probe = existsSync(target) ? target : resolve(target, "..");
+      if (existsSync(probe) && !this.isWithinAllowed(realpathSync(probe))) {
+        return { ok: false, resolved: target, reason: "符号链接指向白名单之外" };
       }
     } catch {
       return { ok: false, resolved: target, reason: "无法解析路径" };

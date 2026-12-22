@@ -1,7 +1,8 @@
 # bro2 · 远端代码审查（正确性 / 安全性）2026-12-22
 
-> 类型：只读深度审查 + 实证复核。**本轮不改代码、不改判据**。本地 `main` 已与远端 `origin/main` 同步到 `f0f5605`，审查对象即 GitHub 当前代码。
+> 类型：深度审查 + 实证复核 + **两个 P0 已修复（2026-12-22 追加）**。不改判据、不改 L4/verdict。
 > 起因：用户要求「继续审查 github 远端的代码问题」。前一轮（`CODE-REVIEW-AND-CLEANUP-2026-12-22.md`）聚焦结构性整理（死代码/缓存/冗余），本轮聚焦**代码正确性与安全漏洞**。
+> 修复追加：用户确认「先修 P0-1 和 P0-2，预算先腾挪」后，两处已修并补齐回归测试，见文末 §「P0 修复记录」。
 
 ## 结论先行
 
@@ -76,11 +77,38 @@
 
 ---
 
-## 处置建议（待用户决策）
+## 处置建议
 
-1. **P0-1 / P0-2**：建议修。属真实越权，且修复集中在 2 个函数。但会触碰 `budget:check`（只剩 5 行）——需先在该文件内等价压缩，或确认上调阈值并记录理由。
+1. ~~**P0-1 / P0-2**：建议修~~ → **已于 2026-12-22 修复并验证，见下节**。
 2. **P1-3 / P1-5**（mcp error 崩溃、guards 已中止信号）：建议修，改动小、无行为判据争议。
 3. **P1 判分/实验类**（6-9）：影响自测数据可信度，建议随下次自测一起修并重跑受影响基准。
 4. **P2**：排入后续迭代。
 
-> 本轮未改任何代码、未改门禁、未改 L4/verdict；`external-results.json` 仍不存在。
+---
+
+## P0 修复记录（2026-12-22，用户确认后执行）
+
+### 修复原则
+权限检查必须基于**最终执行的工具名**。不改判据、不改 L4/verdict、不写 `external-results.json`。
+
+### P0-2 · 符号链接末段逃逸（`permissions.ts:validatePath`）
+- 原逻辑只对父目录 `realpath`，末段 symlink 原样放行。
+- 改为：对**已存在的目标本身**做 `realpathSync` 再校验白名单；目标不存在（新建文件）时退回父目录校验。逻辑由 13 行压到 10 行，顺带删除不再使用的 `sep` import。
+- 验证：`link→外部文件` 返回 `ok:false`；白名单内新文件/普通文件放行；`..` 逃逸拒绝。
+
+### P0-1 · 拼错工具名绕过权限（`loop.ts`）
+- **不在 runtime 层修**：`tool.repair` 事件是 `eval-grade.ts`/`policy-check.ts` 的真实评测契约，修复逻辑必须留在 runtime 以保留审计事件。
+- 改为在 **loop 层权限检查循环**内：`!def` 时若 `policy.malformedArgs === "repair"`，用**同一函数** `fuzzyToolName` 预判修复名，对修复后的工具做 `allowedTools` + `permissions.check`（deny/ask）。通过后才把原始 call 交给 runtime 正常修复+发事件。
+- 这样权限检查基于最终执行名（`shel→shell`），而 repair 审计事件不受影响。
+- 验证：read-only + repair + `shel` 工具名，shell **未执行**、模型收到权限拒绝；临时禁用修复后该测试**失败**（证明是真回归、非假阳性）。
+
+### 预算腾挪
+- `budget:check` 修复前 16,995/17,000（仅剩 5 行）。P0-2 压缩亏出 2 行、P0-1 精简注释压线，最终 **17,000/17,000 恰好通过**，未上调阈值、未删任何功能代码。
+
+### 回归测试与门禁
+- 新增 `tests/p0-security.test.ts`（2 个测试）：symlink 逃逸拦截、repair 拼错名拦截。
+- `npm test`：**440/440**（原 438 + 2）。
+- 七门禁：`ledger:check` / `ledger:freshness` / `benchmark:check` 21/21 / `position:check` / `external:check` 38/38 / `external:benchmark` 全部 exit=0。
+- 首轮 `npm test` 曾出现 1 例偶发抖动（联网 web_search），复跑两次均 440/440。
+
+> 本轮代码改动仅限两个 P0 的修复 + 回归测试；未改判据、未改门禁阈值、未改 L4/verdict；`external-results.json` 仍不存在。

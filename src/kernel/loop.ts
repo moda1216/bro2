@@ -13,6 +13,7 @@ import type { Runtime } from "./runtime.ts";
 import type { Session } from "./session.ts";
 import type { ToolRegistry, ToolContext } from "../tools/registry.ts";
 import type { ToolRuntime } from "../tools/runtime.ts";
+import { fuzzyToolName } from "../tools/repair.ts";
 import type { PermissionPolicy } from "../governance/permissions.ts";
 import { ApprovalDecision } from "../governance/approval.ts";
 import type { ApprovalManager } from "../governance/approval.ts";
@@ -311,12 +312,19 @@ export class AgentLoop {
 
         const permitted: ToolCall[] = [];
         for (const call of response.toolCalls) {
-          const def = this.deps.registry.get(call.name);
+          // 权限检查须基于最终执行名：repair 会把 shel→shell 后执行，故先用同一函数预判并
+          // 检查，否则未知名放行、修复后绕过 deny/ask。原始 call 仍交 runtime 修复+发事件。
+          let checkedName = call.name;
+          let def = this.deps.registry.get(checkedName);
+          if (!def && this.deps.policy.malformedArgs === "repair") {
+            const guess = fuzzyToolName(call.name, this.deps.registry.names());
+            if (guess) { checkedName = guess; def = this.deps.registry.get(guess); }
+          }
           if (!def) {
             permitted.push(call); // 交给 ToolRuntime 回报"未知工具"
             continue;
           }
-          if (opts.allowedTools && !opts.allowedTools.includes(call.name)) {
+          if (opts.allowedTools && !opts.allowedTools.includes(checkedName)) {
             this.recordToolResult(opts, turn, step, { callId: call.id, name: call.name, ok: false, elapsedMs: 0, error: "基因组未授权此工具" });
             continue;
           }
@@ -331,7 +339,7 @@ export class AgentLoop {
           if (check.decision === "ask") {
             const decision = await this.deps.approvals.request({
               sessionId: session.id, turn, step,
-              toolName: call.name, arguments: call.arguments, reason: check.reason,
+              toolName: checkedName, arguments: call.arguments, reason: check.reason,
             });
             if (decision === ApprovalDecision.Deny) {
               this.recordToolResult(opts, turn, step, {
