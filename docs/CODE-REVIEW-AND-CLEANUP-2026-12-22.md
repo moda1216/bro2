@@ -94,10 +94,12 @@ src 下 **72 个模块入边均 ≥1**，无孤儿模块。唯一弱引用 `src/
 ### 6.2 按用户原则的提交分类
 用户原则：**代码配置改动 → 提交并推送；实验运行结果 → 仅本地提交不推送；GitHub 遵循代码仓库规范**。据此拆成两个 commit：
 
-| commit | 分支 | 内容 | 推送 |
+| commit（message 前缀） | 分支 | 内容 | 推送 |
 |---|---|---|---|
-| `38840b7` | `main` | 源码/配置/文档/测试（23）+ 门禁契约账本与报告（10）：`.gitignore`、`system.ts`/`diagnostics.ts` 进程树修复、`process-tree.test.ts`、自测脚本、6 份自测/审核文档、journal/lessons/ledger、benchmark/position/external 报告 | **待推送** |
-| `04e14dd` | `local-evidence`（仅本地，基于 main） | 9 项纯实验数据：bfcl/gaia/tau/swebench-local 自测 JSONL、p0-experiment results/protocol、eval-live-recheck、tb21-live | **不推送** |
+| `chore(repo): 代码配置与门禁契约整理…` | `main`（领先 origin/main 1 commit） | 源码/配置/文档/测试（23）+ 门禁契约账本与报告（10）：`.gitignore`、`system.ts`/`diagnostics.ts` 进程树修复、`process-tree.test.ts`、自测脚本、6 份自测/审核文档、journal/lessons/ledger、benchmark/position/external 报告 | **待推送** |
+| `chore(evidence): 公开基准自测逐 trial 证据…` | `local-evidence`（仅本地，基于 main） | 9 项纯实验数据：bfcl/gaia/tau/swebench-local 自测 JSONL、p0-experiment results/protocol、eval-live-recheck、tb21-live | **不推送** |
+
+（SHA 会随 amend 漂移，故此处以 commit message 前缀标识；以 `git log --oneline --all` 实时输出为准。）
 
 账本/门禁报告归入"推送"类的理由：它们是 `ledger:check`（git 历史只增校验）、`ledger:freshness`、`benchmark:check`、`position:check` 的契约对象，若不随代码推送，远端仓库的账本完整性与门禁会断裂——这与"遵循代码仓库规范"一致（它们是交付契约，非一次性运行产物）。作废口径文件从未入库，删除无需 commit。
 
