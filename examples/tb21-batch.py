@@ -44,7 +44,9 @@ RECON_FILE_LEGACY = "/tmp/tb21-recon-rows.json"
 # 诚实标注：kilo 实际响应模型为 nemotron-3.5-super-vl(随网关漂移)，非 120b 榜单锚点，
 # 本批结果只作 bro2@20b级 自跑数据，不对标公开榜 gpt-oss-120b 的 26.217 分。
 PROVIDER = "kilo"
-MODEL_LABEL = "nemotron-3.5-super-vl (kilo-auto/free)"
+# 2026-12-18：config 的 kilo.model 已切到 nvidia/nemotron-3-ultra-550b-a55b:free（非流式）。
+# 标注须反映实际驱动模型，不能沿用旧网关漂移标签，否则证据失真。
+MODEL_LABEL = "nvidia/nemotron-3-ultra-550b-a55b (kilo gateway, keyless)"
 COMPARABLE_TO_LEADERBOARD = False
 
 # 每题预算：抬高墙钟给复杂题完成机会（adapter 公平性配置，不改评分器/不放宽判分）。
@@ -204,8 +206,8 @@ def prepare(task: str, img: str) -> str | None:
     dockerfile = f"""FROM {img}
 # 绕过 apt：本环境容器 apt 下载 8MB Packages 索引会卡死（pip/wget 直连却秒级），
 # 改用 pip 装 pytest + wget 装 Node22 官方 tar.gz（均实测 ~10s）。纯构建优化，不改判分/预算。
-RUN python3 -m pip install --no-cache-dir -q pytest && \
-    wget -q -O /tmp/node.tar.gz https://nodejs.org/dist/v22.13.0/node-v22.13.0-linux-x64.tar.gz && \
+RUN python3 -m pip install --no-cache-dir -q --break-system-packages pytest && \
+    python3 -c "import urllib.request; urllib.request.urlretrieve('https://nodejs.org/dist/v22.13.0/node-v22.13.0-linux-x64.tar.gz','/tmp/node.tar.gz')" && \
     mkdir -p /usr/local/n22 && tar -xzf /tmp/node.tar.gz -C /usr/local/n22 --strip-components=1 && \
     rm -f /tmp/node.tar.gz
 # bash -lc 登录 shell 会重置 PATH，故软链到 /usr/local/bin（默认 PATH 内含）确保 node 可见。

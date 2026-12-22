@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-24T02:54:21.245Z",
+  "generatedAt": "2026-12-19T01:10:14.119Z",
   "purpose": "F2：独立判分器不 import 判分器，对可得信号重判；审计产出重判的数据可得性",
   "method": "从官方 verifier rc 独立推导 reward（rc=0→1 否则 0），与落盘逐条比对",
   "coverage": {
-    "rows": 9,
-    "comparable": 9,
-    "agree": 9,
+    "rows": 359,
+    "comparable": 25,
+    "agree": 25,
     "perRowAgreement": [
       {
         "task": "constraints-scheduling",
@@ -69,6 +69,1792 @@
         "stored": 0,
         "derived": 0,
         "agree": true
+      },
+      {
+        "task": "break-filter-js-from-html",
+        "repeat": 3,
+        "stored": 1,
+        "derived": 1,
+        "agree": true
+      },
+      {
+        "task": "build-cython-ext",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "build-pmars",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "build-pov-ray",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "caffe-cifar-10",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "cancel-async-tasks",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "chess-best-move",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "circuit-fibsqrt",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "cobol-modernization",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "code-from-image",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "compile-compcert",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "configure-git-webserver",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "constraints-scheduling",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "count-dataset-tokens",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "crack-7z-hash",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "custom-memory-heap-crash",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "db-wal-recovery",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "distribution-search",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "dna-assembly",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "dna-insert",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "extract-elf",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "extract-moves-from-video",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "feal-differential-cryptanalysis",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "feal-linear-cryptanalysis",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "filter-js-from-html",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "financial-document-processor",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "fix-code-vulnerability",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "fix-git",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "fix-ocaml-gc",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "gcode-to-text",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "git-leak-recovery",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "git-multibranch",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "gpt2-codegolf",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "headless-terminal",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "hf-model-inference",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "install-windows-3.11",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "kv-store-grpc",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "large-scale-text-editing",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "largest-eigenval",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "llm-inference-batching-scheduler",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "log-summary-date-ranges",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "mailman",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "make-doom-for-mips",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "make-mips-interpreter",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "mcmc-sampling-stan",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "merge-diff-arc-agi-task",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "model-extraction-relu-logits",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "modernize-scientific-stack",
+        "repeat": 1,
+        "stored": 1,
+        "derived": 1,
+        "agree": true
+      },
+      {
+        "task": "modernize-scientific-stack",
+        "repeat": 2,
+        "stored": 1,
+        "derived": 1,
+        "agree": true
+      },
+      {
+        "task": "build-cython-ext",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "build-pmars",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "build-pov-ray",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "caffe-cifar-10",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "cancel-async-tasks",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "chess-best-move",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "circuit-fibsqrt",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "cobol-modernization",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "code-from-image",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "compile-compcert",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "configure-git-webserver",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "constraints-scheduling",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "count-dataset-tokens",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "crack-7z-hash",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "custom-memory-heap-crash",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "db-wal-recovery",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "distribution-search",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "dna-assembly",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "dna-insert",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "extract-elf",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "extract-moves-from-video",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "feal-differential-cryptanalysis",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "feal-linear-cryptanalysis",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "filter-js-from-html",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "financial-document-processor",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "fix-code-vulnerability",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "fix-git",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "fix-ocaml-gc",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "gcode-to-text",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "git-leak-recovery",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "git-multibranch",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "gpt2-codegolf",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "headless-terminal",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "hf-model-inference",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "install-windows-3.11",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "kv-store-grpc",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "large-scale-text-editing",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "largest-eigenval",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "llm-inference-batching-scheduler",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "log-summary-date-ranges",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "mailman",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "make-doom-for-mips",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "make-mips-interpreter",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "mcmc-sampling-stan",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "merge-diff-arc-agi-task",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "model-extraction-relu-logits",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "modernize-scientific-stack",
+        "repeat": 3,
+        "stored": 1,
+        "derived": 1,
+        "agree": true
+      },
+      {
+        "task": "mteb-leaderboard",
+        "repeat": 1,
+        "stored": 0,
+        "derived": 0,
+        "agree": true
+      },
+      {
+        "task": "mteb-leaderboard",
+        "repeat": 2,
+        "stored": 0,
+        "derived": 0,
+        "agree": true
+      },
+      {
+        "task": "mteb-leaderboard",
+        "repeat": 3,
+        "stored": 0,
+        "derived": 0,
+        "agree": true
+      },
+      {
+        "task": "mteb-retrieve",
+        "repeat": 1,
+        "stored": 0,
+        "derived": 0,
+        "agree": true
+      },
+      {
+        "task": "mteb-retrieve",
+        "repeat": 2,
+        "stored": 0,
+        "derived": 0,
+        "agree": true
+      },
+      {
+        "task": "build-cython-ext",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "build-pmars",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "build-pov-ray",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "caffe-cifar-10",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "cancel-async-tasks",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "chess-best-move",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "circuit-fibsqrt",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "cobol-modernization",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "code-from-image",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "compile-compcert",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "configure-git-webserver",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "constraints-scheduling",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "count-dataset-tokens",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "crack-7z-hash",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "custom-memory-heap-crash",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "db-wal-recovery",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "distribution-search",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "dna-assembly",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "dna-insert",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "extract-elf",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "extract-moves-from-video",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "feal-differential-cryptanalysis",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "feal-linear-cryptanalysis",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "filter-js-from-html",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "financial-document-processor",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "fix-code-vulnerability",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "fix-git",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "fix-ocaml-gc",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "gcode-to-text",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "git-leak-recovery",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "git-multibranch",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "gpt2-codegolf",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "headless-terminal",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "hf-model-inference",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "install-windows-3.11",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "kv-store-grpc",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "large-scale-text-editing",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "largest-eigenval",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "llm-inference-batching-scheduler",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "log-summary-date-ranges",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "mailman",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "make-doom-for-mips",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "make-mips-interpreter",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "mcmc-sampling-stan",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "merge-diff-arc-agi-task",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "model-extraction-relu-logits",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "mteb-retrieve",
+        "repeat": 3,
+        "stored": 0,
+        "derived": 0,
+        "agree": true
+      },
+      {
+        "task": "multi-source-data-merger",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "nginx-request-logging",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "openssl-selfsigned-cert",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "overfull-hbox",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "password-recovery",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "path-tracing",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "path-tracing-reverse",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "polyglot-c-py",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "polyglot-rust-c",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "portfolio-optimization",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "protein-assembly",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "prove-plus-comm",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "pypi-server",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "pytorch-model-cli",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "pytorch-model-recovery",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "qemu-alpine-ssh",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "qemu-startup",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "query-optimize",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "raman-fitting",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "regex-chess",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "regex-log",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "reshard-c4-data",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "rstan-to-pystan",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "sam-cell-seg",
+        "repeat": 1,
+        "stored": 0,
+        "derived": 0,
+        "agree": true
+      },
+      {
+        "task": "sam-cell-seg",
+        "repeat": 2,
+        "stored": 0,
+        "derived": 0,
+        "agree": true
+      },
+      {
+        "task": "sam-cell-seg",
+        "repeat": 3,
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "sanitize-git-repo",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "schemelike-metacircular-eval",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "sparql-university",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "sqlite-db-truncate",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "sqlite-with-gcov",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "torch-pipeline-parallelism",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "torch-tensor-parallelism",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "train-fasttext",
+        "repeat": 1,
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "train-fasttext",
+        "repeat": 2,
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "build-cython-ext",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "build-pmars",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "build-pov-ray",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "caffe-cifar-10",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "cancel-async-tasks",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "chess-best-move",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "circuit-fibsqrt",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "cobol-modernization",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "code-from-image",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "compile-compcert",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "configure-git-webserver",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "constraints-scheduling",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "count-dataset-tokens",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "crack-7z-hash",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "custom-memory-heap-crash",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "db-wal-recovery",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "distribution-search",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "dna-assembly",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "dna-insert",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "extract-elf",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "extract-moves-from-video",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "feal-differential-cryptanalysis",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "feal-linear-cryptanalysis",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "filter-js-from-html",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "financial-document-processor",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "fix-code-vulnerability",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "fix-git",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "fix-ocaml-gc",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "gcode-to-text",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "git-leak-recovery",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "git-multibranch",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "gpt2-codegolf",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "headless-terminal",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "hf-model-inference",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "install-windows-3.11",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "kv-store-grpc",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "large-scale-text-editing",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "largest-eigenval",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "llm-inference-batching-scheduler",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "log-summary-date-ranges",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "mailman",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "make-doom-for-mips",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "make-mips-interpreter",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "mcmc-sampling-stan",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "merge-diff-arc-agi-task",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "model-extraction-relu-logits",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "multi-source-data-merger",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "nginx-request-logging",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "openssl-selfsigned-cert",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "overfull-hbox",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "password-recovery",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "path-tracing",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "path-tracing-reverse",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "polyglot-c-py",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "polyglot-rust-c",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "portfolio-optimization",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "protein-assembly",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "prove-plus-comm",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "pypi-server",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "pytorch-model-cli",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "pytorch-model-recovery",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "qemu-alpine-ssh",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "qemu-startup",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "query-optimize",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "raman-fitting",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "regex-chess",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "regex-log",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "reshard-c4-data",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "rstan-to-pystan",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "sam-cell-seg",
+        "repeat": 3,
+        "stored": 0,
+        "derived": 0,
+        "agree": true
+      },
+      {
+        "task": "sanitize-git-repo",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "schemelike-metacircular-eval",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "sparql-university",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "sqlite-db-truncate",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "sqlite-with-gcov",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "torch-pipeline-parallelism",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "torch-tensor-parallelism",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "train-fasttext",
+        "repeat": 1,
+        "stored": 0,
+        "derived": 0,
+        "agree": true
+      },
+      {
+        "task": "train-fasttext",
+        "repeat": 2,
+        "stored": 0,
+        "derived": 0,
+        "agree": true
+      },
+      {
+        "task": "train-fasttext",
+        "repeat": 3,
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "tune-mjcf",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "video-processing",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "vulnerable-secret",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "winning-avg-corewars",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "write-compressor",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "build-cython-ext",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "build-pmars",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "build-pov-ray",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "caffe-cifar-10",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "cancel-async-tasks",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "chess-best-move",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "circuit-fibsqrt",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "cobol-modernization",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "code-from-image",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "compile-compcert",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "configure-git-webserver",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "constraints-scheduling",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "count-dataset-tokens",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "crack-7z-hash",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "custom-memory-heap-crash",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "db-wal-recovery",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "distribution-search",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "dna-assembly",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "dna-insert",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "extract-elf",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "extract-moves-from-video",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "feal-differential-cryptanalysis",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "feal-linear-cryptanalysis",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "filter-js-from-html",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "financial-document-processor",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "fix-code-vulnerability",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "fix-git",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "fix-ocaml-gc",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "gcode-to-text",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "git-leak-recovery",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "git-multibranch",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "gpt2-codegolf",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "headless-terminal",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "hf-model-inference",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "install-windows-3.11",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "kv-store-grpc",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "large-scale-text-editing",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "largest-eigenval",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "llm-inference-batching-scheduler",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "log-summary-date-ranges",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "mailman",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "make-doom-for-mips",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "make-mips-interpreter",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "mcmc-sampling-stan",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "merge-diff-arc-agi-task",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "model-extraction-relu-logits",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "multi-source-data-merger",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "nginx-request-logging",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "openssl-selfsigned-cert",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "overfull-hbox",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "password-recovery",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "path-tracing",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "path-tracing-reverse",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "polyglot-c-py",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "polyglot-rust-c",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "portfolio-optimization",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "protein-assembly",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "prove-plus-comm",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "pypi-server",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "pytorch-model-cli",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "pytorch-model-recovery",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "qemu-alpine-ssh",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "qemu-startup",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "query-optimize",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "raman-fitting",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "regex-chess",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "regex-log",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "reshard-c4-data",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "rstan-to-pystan",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "sanitize-git-repo",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "schemelike-metacircular-eval",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "sparql-university",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "sqlite-db-truncate",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "sqlite-with-gcov",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "torch-pipeline-parallelism",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "torch-tensor-parallelism",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "train-fasttext",
+        "repeat": 3,
+        "stored": 0,
+        "derived": 0,
+        "agree": true
+      },
+      {
+        "task": "tune-mjcf",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "video-processing",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "vulnerable-secret",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "winning-avg-corewars",
+        "derived": null,
+        "agree": null
+      },
+      {
+        "task": "write-compressor",
+        "derived": null,
+        "agree": null
       }
     ]
   },
@@ -77,8 +1863,8 @@
       "name": "A 独立推导出 reward 与落盘逐条一致",
       "pass": true,
       "evidence": {
-        "comparable": 9,
-        "agree": 9,
+        "comparable": 25,
+        "agree": 25,
         "perRow": [
           {
             "t": "constraints-scheduling",
@@ -142,6 +1928,1792 @@
             "stored": 0,
             "derived": 0,
             "agree": true
+          },
+          {
+            "t": "break-filter-js-from-html",
+            "r": 3,
+            "stored": 1,
+            "derived": 1,
+            "agree": true
+          },
+          {
+            "t": "build-cython-ext",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "build-pmars",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "build-pov-ray",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "caffe-cifar-10",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "cancel-async-tasks",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "chess-best-move",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "circuit-fibsqrt",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "cobol-modernization",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "code-from-image",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "compile-compcert",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "configure-git-webserver",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "constraints-scheduling",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "count-dataset-tokens",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "crack-7z-hash",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "custom-memory-heap-crash",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "db-wal-recovery",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "distribution-search",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "dna-assembly",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "dna-insert",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "extract-elf",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "extract-moves-from-video",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "feal-differential-cryptanalysis",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "feal-linear-cryptanalysis",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "filter-js-from-html",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "financial-document-processor",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "fix-code-vulnerability",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "fix-git",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "fix-ocaml-gc",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "gcode-to-text",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "git-leak-recovery",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "git-multibranch",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "gpt2-codegolf",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "headless-terminal",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "hf-model-inference",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "install-windows-3.11",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "kv-store-grpc",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "large-scale-text-editing",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "largest-eigenval",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "llm-inference-batching-scheduler",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "log-summary-date-ranges",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "mailman",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "make-doom-for-mips",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "make-mips-interpreter",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "mcmc-sampling-stan",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "merge-diff-arc-agi-task",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "model-extraction-relu-logits",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "modernize-scientific-stack",
+            "r": 1,
+            "stored": 1,
+            "derived": 1,
+            "agree": true
+          },
+          {
+            "t": "modernize-scientific-stack",
+            "r": 2,
+            "stored": 1,
+            "derived": 1,
+            "agree": true
+          },
+          {
+            "t": "build-cython-ext",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "build-pmars",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "build-pov-ray",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "caffe-cifar-10",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "cancel-async-tasks",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "chess-best-move",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "circuit-fibsqrt",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "cobol-modernization",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "code-from-image",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "compile-compcert",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "configure-git-webserver",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "constraints-scheduling",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "count-dataset-tokens",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "crack-7z-hash",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "custom-memory-heap-crash",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "db-wal-recovery",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "distribution-search",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "dna-assembly",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "dna-insert",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "extract-elf",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "extract-moves-from-video",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "feal-differential-cryptanalysis",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "feal-linear-cryptanalysis",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "filter-js-from-html",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "financial-document-processor",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "fix-code-vulnerability",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "fix-git",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "fix-ocaml-gc",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "gcode-to-text",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "git-leak-recovery",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "git-multibranch",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "gpt2-codegolf",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "headless-terminal",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "hf-model-inference",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "install-windows-3.11",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "kv-store-grpc",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "large-scale-text-editing",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "largest-eigenval",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "llm-inference-batching-scheduler",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "log-summary-date-ranges",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "mailman",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "make-doom-for-mips",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "make-mips-interpreter",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "mcmc-sampling-stan",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "merge-diff-arc-agi-task",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "model-extraction-relu-logits",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "modernize-scientific-stack",
+            "r": 3,
+            "stored": 1,
+            "derived": 1,
+            "agree": true
+          },
+          {
+            "t": "mteb-leaderboard",
+            "r": 1,
+            "stored": 0,
+            "derived": 0,
+            "agree": true
+          },
+          {
+            "t": "mteb-leaderboard",
+            "r": 2,
+            "stored": 0,
+            "derived": 0,
+            "agree": true
+          },
+          {
+            "t": "mteb-leaderboard",
+            "r": 3,
+            "stored": 0,
+            "derived": 0,
+            "agree": true
+          },
+          {
+            "t": "mteb-retrieve",
+            "r": 1,
+            "stored": 0,
+            "derived": 0,
+            "agree": true
+          },
+          {
+            "t": "mteb-retrieve",
+            "r": 2,
+            "stored": 0,
+            "derived": 0,
+            "agree": true
+          },
+          {
+            "t": "build-cython-ext",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "build-pmars",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "build-pov-ray",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "caffe-cifar-10",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "cancel-async-tasks",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "chess-best-move",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "circuit-fibsqrt",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "cobol-modernization",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "code-from-image",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "compile-compcert",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "configure-git-webserver",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "constraints-scheduling",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "count-dataset-tokens",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "crack-7z-hash",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "custom-memory-heap-crash",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "db-wal-recovery",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "distribution-search",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "dna-assembly",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "dna-insert",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "extract-elf",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "extract-moves-from-video",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "feal-differential-cryptanalysis",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "feal-linear-cryptanalysis",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "filter-js-from-html",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "financial-document-processor",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "fix-code-vulnerability",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "fix-git",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "fix-ocaml-gc",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "gcode-to-text",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "git-leak-recovery",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "git-multibranch",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "gpt2-codegolf",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "headless-terminal",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "hf-model-inference",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "install-windows-3.11",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "kv-store-grpc",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "large-scale-text-editing",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "largest-eigenval",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "llm-inference-batching-scheduler",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "log-summary-date-ranges",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "mailman",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "make-doom-for-mips",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "make-mips-interpreter",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "mcmc-sampling-stan",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "merge-diff-arc-agi-task",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "model-extraction-relu-logits",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "mteb-retrieve",
+            "r": 3,
+            "stored": 0,
+            "derived": 0,
+            "agree": true
+          },
+          {
+            "t": "multi-source-data-merger",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "nginx-request-logging",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "openssl-selfsigned-cert",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "overfull-hbox",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "password-recovery",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "path-tracing",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "path-tracing-reverse",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "polyglot-c-py",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "polyglot-rust-c",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "portfolio-optimization",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "protein-assembly",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "prove-plus-comm",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "pypi-server",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "pytorch-model-cli",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "pytorch-model-recovery",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "qemu-alpine-ssh",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "qemu-startup",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "query-optimize",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "raman-fitting",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "regex-chess",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "regex-log",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "reshard-c4-data",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "rstan-to-pystan",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "sam-cell-seg",
+            "r": 1,
+            "stored": 0,
+            "derived": 0,
+            "agree": true
+          },
+          {
+            "t": "sam-cell-seg",
+            "r": 2,
+            "stored": 0,
+            "derived": 0,
+            "agree": true
+          },
+          {
+            "t": "sam-cell-seg",
+            "r": 3,
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "sanitize-git-repo",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "schemelike-metacircular-eval",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "sparql-university",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "sqlite-db-truncate",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "sqlite-with-gcov",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "torch-pipeline-parallelism",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "torch-tensor-parallelism",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "train-fasttext",
+            "r": 1,
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "train-fasttext",
+            "r": 2,
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "build-cython-ext",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "build-pmars",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "build-pov-ray",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "caffe-cifar-10",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "cancel-async-tasks",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "chess-best-move",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "circuit-fibsqrt",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "cobol-modernization",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "code-from-image",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "compile-compcert",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "configure-git-webserver",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "constraints-scheduling",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "count-dataset-tokens",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "crack-7z-hash",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "custom-memory-heap-crash",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "db-wal-recovery",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "distribution-search",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "dna-assembly",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "dna-insert",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "extract-elf",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "extract-moves-from-video",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "feal-differential-cryptanalysis",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "feal-linear-cryptanalysis",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "filter-js-from-html",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "financial-document-processor",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "fix-code-vulnerability",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "fix-git",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "fix-ocaml-gc",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "gcode-to-text",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "git-leak-recovery",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "git-multibranch",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "gpt2-codegolf",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "headless-terminal",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "hf-model-inference",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "install-windows-3.11",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "kv-store-grpc",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "large-scale-text-editing",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "largest-eigenval",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "llm-inference-batching-scheduler",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "log-summary-date-ranges",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "mailman",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "make-doom-for-mips",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "make-mips-interpreter",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "mcmc-sampling-stan",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "merge-diff-arc-agi-task",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "model-extraction-relu-logits",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "multi-source-data-merger",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "nginx-request-logging",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "openssl-selfsigned-cert",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "overfull-hbox",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "password-recovery",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "path-tracing",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "path-tracing-reverse",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "polyglot-c-py",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "polyglot-rust-c",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "portfolio-optimization",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "protein-assembly",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "prove-plus-comm",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "pypi-server",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "pytorch-model-cli",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "pytorch-model-recovery",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "qemu-alpine-ssh",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "qemu-startup",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "query-optimize",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "raman-fitting",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "regex-chess",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "regex-log",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "reshard-c4-data",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "rstan-to-pystan",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "sam-cell-seg",
+            "r": 3,
+            "stored": 0,
+            "derived": 0,
+            "agree": true
+          },
+          {
+            "t": "sanitize-git-repo",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "schemelike-metacircular-eval",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "sparql-university",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "sqlite-db-truncate",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "sqlite-with-gcov",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "torch-pipeline-parallelism",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "torch-tensor-parallelism",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "train-fasttext",
+            "r": 1,
+            "stored": 0,
+            "derived": 0,
+            "agree": true
+          },
+          {
+            "t": "train-fasttext",
+            "r": 2,
+            "stored": 0,
+            "derived": 0,
+            "agree": true
+          },
+          {
+            "t": "train-fasttext",
+            "r": 3,
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "tune-mjcf",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "video-processing",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "vulnerable-secret",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "winning-avg-corewars",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "write-compressor",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "build-cython-ext",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "build-pmars",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "build-pov-ray",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "caffe-cifar-10",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "cancel-async-tasks",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "chess-best-move",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "circuit-fibsqrt",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "cobol-modernization",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "code-from-image",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "compile-compcert",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "configure-git-webserver",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "constraints-scheduling",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "count-dataset-tokens",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "crack-7z-hash",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "custom-memory-heap-crash",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "db-wal-recovery",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "distribution-search",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "dna-assembly",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "dna-insert",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "extract-elf",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "extract-moves-from-video",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "feal-differential-cryptanalysis",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "feal-linear-cryptanalysis",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "filter-js-from-html",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "financial-document-processor",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "fix-code-vulnerability",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "fix-git",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "fix-ocaml-gc",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "gcode-to-text",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "git-leak-recovery",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "git-multibranch",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "gpt2-codegolf",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "headless-terminal",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "hf-model-inference",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "install-windows-3.11",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "kv-store-grpc",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "large-scale-text-editing",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "largest-eigenval",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "llm-inference-batching-scheduler",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "log-summary-date-ranges",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "mailman",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "make-doom-for-mips",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "make-mips-interpreter",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "mcmc-sampling-stan",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "merge-diff-arc-agi-task",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "model-extraction-relu-logits",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "multi-source-data-merger",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "nginx-request-logging",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "openssl-selfsigned-cert",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "overfull-hbox",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "password-recovery",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "path-tracing",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "path-tracing-reverse",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "polyglot-c-py",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "polyglot-rust-c",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "portfolio-optimization",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "protein-assembly",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "prove-plus-comm",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "pypi-server",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "pytorch-model-cli",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "pytorch-model-recovery",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "qemu-alpine-ssh",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "qemu-startup",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "query-optimize",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "raman-fitting",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "regex-chess",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "regex-log",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "reshard-c4-data",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "rstan-to-pystan",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "sanitize-git-repo",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "schemelike-metacircular-eval",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "sparql-university",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "sqlite-db-truncate",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "sqlite-with-gcov",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "torch-pipeline-parallelism",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "torch-tensor-parallelism",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "train-fasttext",
+            "r": 3,
+            "stored": 0,
+            "derived": 0,
+            "agree": true
+          },
+          {
+            "t": "tune-mjcf",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "video-processing",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "vulnerable-secret",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "winning-avg-corewars",
+            "derived": null,
+            "agree": null
+          },
+          {
+            "t": "write-compressor",
+            "derived": null,
+            "agree": null
           }
         ]
       }
@@ -198,7 +3770,11 @@
           "log",
           "ts",
           "sanity",
-          "image"
+          "image",
+          "provider",
+          "respModel",
+          "comparableToLeaderboard",
+          "err"
         ],
         "hasWorkspace": false,
         "hasAnswer": false,

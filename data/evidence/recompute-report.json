@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-23T05:40:06.863Z",
+  "generatedAt": "2026-12-19T01:11:02.952Z",
   "version": "p0-evidence-recompute-v1",
   "purpose": "独立实现从原始账本重算曲线，与运行时 watermark 交叉对照（inter-rater reliability）",
   "independence": {

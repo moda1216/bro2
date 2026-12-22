@@ -26,6 +26,13 @@ data/maf/
 # 只分发坐标与 SHA256SUMS，不搬运 benchmark 数据 / canary 语料
 data/bench/external/upstream/
 
+# 公开基准自测的可重建缓存（v2.51.2 整理）：
+# 源码 checkout 可从 base_commit tarball 重新拉取，判分器 download_source() 自动重建；
+# BFCL 评估器代码为第三方镜像。体积 ~1.5G / 14.7 万文件，非交付物，不入库。
+# 注意：逐 trial 证据 *.jsonl 与 p0-experiment/results*.json、protocol.json 是交付物，不受此忽略。
+data/bench/external/.selftest-cache/
+data/bench/external/.bfcl-cache/
+
 # 日志
 *.log
 /logs/

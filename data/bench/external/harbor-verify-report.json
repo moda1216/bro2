@@ -1,7 +1,7 @@
 {
   "kind": "harbor-load-verify",
   "version": 1,
-  "timestamp": "2026-11-12T06:54:03.340Z",
+  "timestamp": "2026-12-19T01:10:13.903Z",
   "note": "零 Key 接线验证：只证 bro2 可被 Harbor 装载且任务/预算/评分器三方对齐，不产能力分数。",
   "agent": {
     "contract": "harbor.agents.installed.base.BaseInstalledAgent",
@@ -10,7 +10,10 @@
   "taskSubset": [
     "tb-analyze-access-logs",
     "tb-bank-trans-filter",
-    "tb-assign-seats"
+    "tb-assign-seats",
+    "tb-constraints-scheduling",
+    "tb-aimo-airline-departures",
+    "tb-countdown-game"
   ],
   "budget": {
     "maxModelCalls": 12,
@@ -44,6 +47,33 @@
       "oracleExitOk": true,
       "oracleOutput": "u should know that Frankie and I work at rival companies.\")\nBob: print(\"I'm Bob! My preference is that I sit two seats to the left of Alice. Also, I don't like Ethan, so I refuse to sit next to him.\")\nCharlie: print(\"So... who are the two people I'm sitting between?\")\nFrankie: \nClue: \nRandom fact: \n",
       "sound": true
+    },
+    {
+      "taskId": "tb-constraints-scheduling",
+      "verifierSha256": "1422b345ba3aacdfc4184e962811b6379988435896c50d8cf62903e70990c5d1",
+      "emptyWorkspace": "fail",
+      "oracleSolution": "pass",
+      "oracleExitOk": true,
+      "oracleOutput": "Parsing calendar files...\nFound meeting slot: 2024-01-17 11:00:00\nCreated meeting_scheduled.ics with scheduled meeting\n",
+      "sound": true
+    },
+    {
+      "taskId": "tb-aimo-airline-departures",
+      "verifierSha256": "fdb23594e1cb1a079fbf8a038bbf3c0bb37451259b45cdcaf746307cb08fd3d6",
+      "emptyWorkspace": "fail",
+      "oracleSolution": "pass",
+      "oracleExitOk": true,
+      "oracleOutput": "Analysis complete. Output saved to results.txt\n",
+      "sound": true
+    },
+    {
+      "taskId": "tb-countdown-game",
+      "verifierSha256": "672beb936351b6f0c41c0700c8fbb18c5a1f320522aab8a2a7ba3c22289d7ea4",
+      "emptyWorkspace": "fail",
+      "oracleSolution": "pass",
+      "oracleExitOk": true,
+      "oracleOutput": "Found solution: ((3 + 8) * ((11 - 19) - (25 - 75)))\n",
+      "sound": true
     }
   ],
   "flow": [
@@ -64,6 +94,24 @@
       "workspacePrepared": true,
       "verifierInvoked": true,
       "verifierPassedNoModel": false
+    },
+    {
+      "taskId": "tb-constraints-scheduling",
+      "workspacePrepared": true,
+      "verifierInvoked": true,
+      "verifierPassedNoModel": false
+    },
+    {
+      "taskId": "tb-aimo-airline-departures",
+      "workspacePrepared": true,
+      "verifierInvoked": true,
+      "verifierPassedNoModel": false
+    },
+    {
+      "taskId": "tb-countdown-game",
+      "workspacePrepared": true,
+      "verifierInvoked": true,
+      "verifierPassedNoModel": false
     }
   ],
   "honest": {
@@ -81,5 +129,5 @@
     ]
   },
   "passed": true,
-  "durationMs": 8521
+  "durationMs": 13731
 }

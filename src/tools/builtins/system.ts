@@ -26,28 +26,22 @@ export const shell = defineTool({
   },
   timeoutMs: 30000,
   handler: (args, ctx) => {
-    const policy = ctx.runtime.require<PermissionPolicy>("permissions");
-    const cwdCheck = policy.validatePath(args.cwd ?? ".");
-    if (!cwdCheck.ok) throw new Error(cwdCheck.reason);
-    const cwd = cwdCheck.resolved;
+    const chk = ctx.runtime.require<PermissionPolicy>("permissions").validatePath(args.cwd ?? ".");
+    if (!chk.ok) throw new Error(chk.reason);
+    // detached 建独立进程组；超时/取消用 kill(-pid) 杀整组（含孙进程），杜绝无界计算变孤儿常驻。
     return new Promise<string>((resolve) => {
-      const child = spawn("sh", ["-c", args.command], {
-        cwd,
-        stdio: ["ignore", "pipe", "pipe"],
-        ...(ctx.signal ? { signal: ctx.signal } : {}),
-      });
-      let out = "";
-      let err = "";
-      const max = 20000;
-      child.stdout?.on("data", (d: Buffer) => { if (out.length < max) out += d.toString(); });
-      child.stderr?.on("data", (d: Buffer) => { if (err.length < max) err += d.toString(); });
-      child.on("error", (e) => resolve(`执行失败: ${e.message}`));
-      child.on("close", (code) => {
-        const tail = out.length >= max ? "\n…[stdout 已截断]" : "";
-        resolve(
-          `退出码: ${code}\n--- stdout ---\n${out || "(空)"}${tail}\n--- stderr ---\n${err || "(空)"}`,
-        );
-      });
+      const child = spawn("sh", ["-c", args.command], { cwd: chk.resolved, stdio: ["ignore", "pipe", "pipe"], detached: true });
+      let out = "", err = "", done = false;
+      const killTree = () => { try { if (child.pid) process.kill(-child.pid, "SIGKILL"); } catch { /* 组已退出 */ } };
+      const finish = (text: string) => { if (!done) { done = true; clearTimeout(timer); resolve(text); } };
+      const timer = setTimeout(() => { killTree(); finish("执行失败: 超时 30000ms，已杀整组进程"); }, 30000);
+      const onAbort = () => { killTree(); finish("执行失败: 已取消，已杀整组进程"); };
+      ctx.signal?.addEventListener("abort", onAbort, { once: true });
+      if (ctx.signal?.aborted) onAbort();
+      child.stdout?.on("data", (d: Buffer) => { if (out.length < 20000) out += d.toString(); });
+      child.stderr?.on("data", (d: Buffer) => { if (err.length < 20000) err += d.toString(); });
+      child.on("error", (e) => finish(`执行失败: ${e.message}`));
+      child.on("close", (code) => finish(`退出码: ${code}\n--- stdout ---\n${out || "(空)"}${out.length >= 20000 ? "\n…[stdout 已截断]" : ""}\n--- stderr ---\n${err || "(空)"}`));
     });
   },
 });

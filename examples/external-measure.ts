@@ -52,6 +52,26 @@ export const LEGACY_MAX_TOKENS = 60000;
 const STEP_TIMEOUT_MS = 45_000;
 const VERIFY_TIMEOUT_MS = 120_000;
 
+/**
+ * docker run 包装：给容器唯一名称，用 coreutils timeout 可靠超时，再 docker rm -f 清残留容器。
+ * 根因（P0-b 实测）：spawnSync 的 timeout 对 docker CLI 不可靠——容器内 pytest 若执行了
+ * 工作区里的无界脚本，docker CLI 会一直阻塞（timeout:3000 实测 3 分钟未触发），容器常驻卡死。
+ * 改用 timeout -k 由内核信号可靠杀 CLI，具名容器 + rm -f 兜底清掉仍存活的容器，杜绝孤儿。
+ */
+function dockerRunVerified(args: string[], timeoutMs: number) {
+  const name = `bro2-verify-${process.pid}-${Math.random().toString(36).slice(2, 10)}`;
+  const fullArgs = [...args.slice(0, 2), "--name", name, ...args.slice(2)]; // ["run","--rm",…] → 插入 --name
+  const secs = Math.ceil(timeoutMs / 1000);
+  const r = spawnSync("timeout", ["-k", "5s", `${secs}s`, "docker", ...fullArgs], {
+    encoding: "utf8", timeout: timeoutMs + 10_000, maxBuffer: 2 * 1024 * 1024,
+  });
+  // 超时（timeout 退出码 124/137）或异常：CLI 可能已退出但容器仍存活，强杀清理。
+  if (r.status === 124 || r.status === 137 || r.error || r.status === null) {
+    spawnSync("docker", ["rm", "-f", name], { stdio: "ignore" });
+  }
+  return r;
+}
+
 /** 每题重复次数（默认 3，消解单发 33pp/题权重）；可用 EXT_K 覆盖。 */
 const K = Math.max(1, Number(process.env.EXT_K ?? 3));
 /** 复测的端点列表（逗号分隔，默认 kilo + ovhcloud holdout）；可用 EXT_PROVIDERS 覆盖。 */
@@ -144,10 +164,10 @@ export function runVerifier(t: ExtTask, workspace: string): VerifyResult {
     mkdirSync(tests, { recursive: true });
     cpSync(workspace, ws, { recursive: true });
     cpSync(join(dirOf(t), dirname(t.verifier)), tests, { recursive: true });
-    const r = spawnSync("docker", [
+    const r = dockerRunVerified([
       "run", "--rm", "-v", `${ws}:/app`, "-v", `${tests}:/tests:ro`, "-w", "/app",
       IMAGE, "python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "/tests/test_outputs.py",
-    ], { encoding: "utf8", timeout: VERIFY_TIMEOUT_MS, maxBuffer: 2 * 1024 * 1024 });
+    ], VERIFY_TIMEOUT_MS);
     return {
       passed: r.status === 0,
       exitCode: r.status ?? -1,
@@ -159,11 +179,11 @@ export function runVerifier(t: ExtTask, workspace: string): VerifyResult {
 }
 
 function applyOracle(t: ExtTask, workspace: string): { ok: boolean; output: string } {
-  const r = spawnSync("docker", [
+  const r = dockerRunVerified([
     "run", "--rm", "-v", `${workspace}:/app`,
     "-v", `${join(dirOf(t), t.oracle)}:/solution.sh:ro`, "-w", "/app",
     IMAGE, "bash", "-lc", "bash /solution.sh",
-  ], { encoding: "utf8", timeout: VERIFY_TIMEOUT_MS, maxBuffer: 1024 * 1024 });
+  ], VERIFY_TIMEOUT_MS);
   return { ok: r.status === 0, output: `${r.stdout ?? ""}${r.stderr ?? ""}`.slice(-800) };
 }
 

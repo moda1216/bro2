@@ -117,12 +117,13 @@ function run(cwd: string, command: string, timeoutMs: number): Promise<{ code: n
     // 从而吞掉失败退出码——诊断工具绝不能继承它。
     const env: Record<string, string> = { ...process.env, NO_COLOR: "1", PYTHONDONTWRITEBYTECODE: "1" } as Record<string, string>;
     delete env.NODE_TEST_CONTEXT;
-    const child = spawn("sh", ["-c", command], { cwd, stdio: ["ignore", "pipe", "pipe"], env });
+    const child = spawn("sh", ["-c", command], { cwd, stdio: ["ignore", "pipe", "pipe"], env, detached: true });
     let out = "";
     const append = (d: Buffer) => { if (out.length < 60_000) out += d.toString(); };
+    const killTree = () => { try { if (child.pid) process.kill(-child.pid, "SIGKILL"); } catch { /* 组已退出 */ } };
     child.stdout?.on("data", append);
     child.stderr?.on("data", append);
-    const timer = setTimeout(() => { child.kill("SIGKILL"); resolve({ code: null, out }); }, timeoutMs);
+    const timer = setTimeout(() => { killTree(); resolve({ code: null, out }); }, timeoutMs);
     child.on("error", () => { clearTimeout(timer); resolve({ code: null, out }); });
     child.on("close", (code) => { clearTimeout(timer); resolve({ code, out }); });
   });
