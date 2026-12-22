@@ -117,7 +117,7 @@ export class Runtime {
   /** 加载插件：失败时回滚所有已注册副作用。全局 collecting 要求 setup 串行，避免并发错配。 */
   async loadPlugin(def: PluginDefinition): Promise<PluginHandle> {
     const gate = this.loading; // 串行锁：等前一个 setup 完成后再进入
-    let release!: () => void;
+    let release: () => void = () => {}; /// 占位；Promise executor 同步执行会立即覆盖
     this.loading = new Promise<void>((r) => { release = r; });
     await gate;
     if (this.plugins.has(def.name)) { release(); throw new Error(`插件已加载: ${def.name}`); }
