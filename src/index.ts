@@ -125,6 +125,12 @@ export function createAgentOS(options: AgentOSOptions = {}): AgentOS {
   }
   if (options.config) config = deepMerge(config, options.config);
   if (process.env.AGENTOS_MODEL) config.model.default = process.env.AGENTOS_MODEL;
+  // 外部 A/B 入口：parsePolicy 白名单兜底，非法值回退保守默认，不放宽预算。
+  if (process.env.AGENTOS_POLICY) {
+    try { config.policy = { ...(config.policy ?? {}), ...JSON.parse(process.env.AGENTOS_POLICY) }; } catch {}
+  }
+  const ar = Number(process.env.AGENTOS_BUDGET_ADVISORY_RATIO);
+  if (ar > 0 && ar < 1) config.budget.budgetAdvisoryRatio = ar;
   const policy: BehaviorPolicy = parsePolicy(config.policy);
 
   const abs = (p: string): string => resolve(root, p);

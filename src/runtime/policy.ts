@@ -14,7 +14,7 @@
  */
 export type LoopDetectionMode = "exact" | "advisory";
 export type MalformedArgsMode = "fail" | "repair";
-export type GroundingMode = "off" | "require-evidence";
+export type GroundingMode = "off" | "require-evidence" | "verify-delivery";
 export type CompactionMode = "truncate" | "salience";
 export type ParallelMode = "fifo" | "risk-first";
 
@@ -39,7 +39,7 @@ export const POLICY_KEYS: readonly (keyof BehaviorPolicy)[] = [
 export const POLICY_VALUES: Record<keyof BehaviorPolicy, readonly string[]> = {
   loopDetection: ["exact", "advisory"],
   malformedArgs: ["fail", "repair"],
-  grounding: ["off", "require-evidence"],
+  grounding: ["off", "require-evidence", "verify-delivery"],
   compaction: ["truncate", "salience"],
   parallel: ["fifo", "risk-first"],
 };
@@ -66,7 +66,7 @@ export const POLICY_UPGRADES: Record<keyof BehaviorPolicy, string> = {
 export const POLICY_DESCRIPTIONS: Record<keyof BehaviorPolicy, string> = {
   loopDetection: "死循环判定：硬终止 / 软警告纠错",
   malformedArgs: "畸形参数：直接失败 / 受控修复",
-  grounding: "终答接地：直接接受 / 要求证据",
+  grounding: "终答接地：直接接受 / 要求证据 / 交付物核对",
   compaction: "上下文压缩：等权截断 / 证据优先",
   parallel: "并行调度：到达顺序 / 高危优先",
 };

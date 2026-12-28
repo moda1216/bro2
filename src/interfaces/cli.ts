@@ -90,7 +90,7 @@ export async function runCLI(os: AgentOS, options: CLIOptions = {}): Promise<voi
     const result = await os.run(session.id, text, opts);
     if (!streamed) process.stdout.write(result.answer);
     process.stdout.write("\n");
-    process.stdout.write(`${C.dim}[${result.stoppedBy} · ${result.steps + 1} 步 · ${result.toolCallCount} 次工具 · ${result.usage.totalTokens} tokens]${C.reset}\n`);
+    process.stdout.write(`${C.dim}[${result.stoppedBy}${result.stoppedBy === "completed" ? "" : ` · ${result.reason}`} · ${result.steps + 1} 步 · ${result.toolCallCount} 次工具 · ${result.usage.totalTokens} tokens]${C.reset}\n`);
     return result;
   };
 

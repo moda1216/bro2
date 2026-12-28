@@ -18,7 +18,7 @@ import type { PermissionPolicy } from "../governance/permissions.ts";
 import { ApprovalDecision } from "../governance/approval.ts";
 import type { ApprovalManager } from "../governance/approval.ts";
 import { Guards, newGuardState } from "../governance/guards.ts";
-import type { GuardState } from "../governance/guards.ts";
+import type { GuardState, GuardVerdict } from "../governance/guards.ts";
 import type { PresetRegistry } from "../cognition/preset.ts";
 import type { AgentPreset } from "../cognition/preset.ts";
 import type { SkillRegistry } from "../cognition/skills.ts";
@@ -80,6 +80,7 @@ export interface RunResult {
   sessionId: string;
   toolCallCount: number;
   compactionCount: number;
+  guardKind?: GuardVerdict["kind"];
 }
 
 const EMPTY_USAGE: Usage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
@@ -109,7 +110,7 @@ export class AgentLoop {
     let toolCallCount = 0;
     let compactionCount = 0;
     let answer = "";
-    let stoppedBy: StopReason = "completed";
+    let stoppedBy: StopReason = "completed", guardKind: GuardVerdict["kind"] | undefined;
     let reason = "模型给出最终回答";
     let totalUsage: Usage = { ...EMPTY_USAGE };
     // 策略层状态：接地校验与软警告都通过"下一步注入"影响模型，而不是硬编码分支。
@@ -117,6 +118,7 @@ export class AgentLoop {
     let hadToolCalls = false;
     let hadSuccess = false;
     let groundingRetries = 0;
+    let deliveryChecked = false;
 
     session.autoTitle(opts.text);
     session.touch("active", turn);
@@ -145,6 +147,7 @@ export class AgentLoop {
         const verdict = this.deps.guards.check(state, controller.signal);
         if (!verdict.ok) {
           stoppedBy = verdict.kind === "cancelled" ? "cancelled" : "guard";
+          guardKind = verdict.kind;
           reason = verdict.reason;
           this.record(opts, {
             sessionId: session.id, turn, step, type: EventType.Guard,
@@ -257,13 +260,10 @@ export class AgentLoop {
         // 5) 无工具调用 → 终答（接地策略在此拦截臆造）
         if (response.toolCalls.length === 0) {
           // 无证据有两种：工具全失败，或零工具却声称执行了写/删动作（臆造产物）。
-          const claimsAction = /(已|已经|完成|成功).{0,12}(写入|创建|生成|删除|保存)|(写入|创建|生成|删除|保存).{0,8}(成功|完成|了)/.test(response.content);
+          const claimsAction = /(已|已经|完成|成功).{0,12}(写入|创建|生成|删除|保存)|(写入|创建|生成|删除|保存).{0,8}(成功|完成|了)|\b(done|created|wrote|saved|implemented|written)\b/i.test(response.content);
           const noEvidence = (hadToolCalls && !hadSuccess) || (!hadToolCalls && claimsAction);
-          if (
-            this.deps.policy.grounding === "require-evidence" &&
-            noEvidence &&
-            groundingRetries < 1
-          ) {
+          const evidenceOn = this.deps.policy.grounding !== "off";
+          if (evidenceOn && noEvidence && groundingRetries < 1) {
             groundingRetries += 1;
             state.steps += 1; // 打回也算一步，防止不计步的空转
             this.record(opts, {
@@ -276,6 +276,15 @@ export class AgentLoop {
             pendingInject =
               "[接地校验] 你此前发起的工具调用全部失败，没有任何成功的工具结果可依据。" +
               "请明确说明失败原因，或改用可用工具取得证据后再回答；不要描述未发生的执行结果。";
+            continue;
+          }
+          // 有成功工具却直接宣告完成：打回一次做通用交付物核对，防「自以为完成但产出不符」
+          if (this.deps.policy.grounding === "verify-delivery" && hadSuccess && claimsAction && !deliveryChecked) {
+            deliveryChecked = true;
+            state.steps += 1;
+            this.record(opts, { sessionId: session.id, turn, step, type: EventType.GroundingReject,
+              payload: { reason: "终答前需核对交付物是否存在且满足要求", draft: response.content.slice(0, 300) } });
+            pendingInject = "[交付物核对] 在最终回答前，请用一次工具调用核对任务要求的产出文件是否存在、内容非空，并逐条确认关键约束；不要仅凭记忆或自测结果宣告完成。";
             continue;
           }
           answer = response.content;
@@ -291,6 +300,7 @@ export class AgentLoop {
             payload: { kind: "loop", reason: loopVerdict.reason },
           });
           stoppedBy = "guard";
+          guardKind = "loop";
           reason = loopVerdict.reason;
           answer = `任务终止：${loopVerdict.reason}。请调整指令后重试。`;
           break;
@@ -399,7 +409,7 @@ export class AgentLoop {
 
     this.record(opts, {
       sessionId: session.id, turn, step: steps, type: EventType.RunEnd,
-      payload: { stoppedBy, reason, steps, toolCalls: toolCallCount },
+      payload: { stoppedBy, reason, steps, toolCalls: toolCallCount, ...(guardKind ? { guardKind } : {}) },
       usage: totalUsage,
     });
     await this.deps.hooks.fire({
@@ -408,18 +418,14 @@ export class AgentLoop {
     });
     return this.finalize(
       opts,
-      { answer, steps, usage: totalUsage, stoppedBy, reason, sessionId: session.id, toolCallCount, compactionCount },
+      { answer, steps, usage: totalUsage, stoppedBy, reason, sessionId: session.id, toolCallCount, compactionCount, ...(guardKind ? { guardKind } : {}) },
       turn,
       cleanup,
     );
   }
 
   private recordToolResult(opts: RunOptions, turn: number, step: number, result: ToolResult): void {
-    const event = this.record(opts, {
-      sessionId: opts.session.id, turn, step, type: EventType.ToolResult,
-      payload: { result },
-    });
-    void event;
+    this.record(opts, { sessionId: opts.session.id, turn, step, type: EventType.ToolResult, payload: { result } });
   }
 
   private finalize(opts: RunOptions, result: RunResult, turn: number, cleanup: () => void): RunResult {

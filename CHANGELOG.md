@@ -8,6 +8,19 @@
 > 发布动作（强制）：feature 完成 → `npm run project:status` 全绿 → `git tag -a vX.Y.Z` → 追加本条目 → 同步 [DELIVERABLES.md](./DELIVERABLES.md) §3 状态。
 > 产出物管理三件套：`DELIVERABLES.md`（登记册）· `CHANGELOG.md`（本文件）· `ROADMAP.md`（演进）。
 
+## [2.51.4] — 2026-12-28 · Harness Leaderboard 轨迹归因与可观测性迭代（PATCH）
+
+- **目标**：用户要求「参考 harness leaderboard 横向对比 bro2 的 harness 水位」「基于全部启发完善 bro2 后推送 github」。7 题 × 3 次 × 双臂真跑（42/42 有效、0 error）：bro2 4/21=0.1905 vs minimal 6/21=0.2857，配对 Δ=−0.0952、bootstrap 95% CI [−0.2857, 0.0] 不显著，差异仅在 `constraints-scheduling` 一题；绝对分仅 positioning-only（评测模型弱于榜单），不改 L4/verdict、不写 external-results。
+- **轨迹归因**：16/21（76.2%）bro2 trial 以 `[guard]` 终止（其中 1 次 guard 前已写出正确 ICS 并 verifier 通过），10/21（47.6%）撞 240k token 预算，而步数中位仅 15（上限 60）；`--quiet` 吞掉 13/16 次终止原因，无法区分 loop/tokens。
+- **P0 修复**：`RunResult.guardKind` + `RunEnd` 事件带 `guardKind`；`--quiet` 结果行保留明文终止原因（如 `[guard · 超过 token 预算 240000 · 21 步 · 20 次工具 · 246868 tokens]`），不增加事件流噪声。
+- **P0 实验入口**：`AGENTOS_POLICY`（JSON，经 `parsePolicy` 白名单兜底）与 `AGENTOS_BUDGET_ADVISORY_RATIO`（0<r<1）环境变量；外部 A/B 无需改仓库配置，不放宽任何预算。
+- **P1 接地补强**：新增独立枚举 `grounding: "verify-delivery"`，对「有成功工具却直接宣告完成」打回一次做通用交付物核对（最多一次）；`require-evidence` 原语义完全不变，RSI 晋升尺子不受影响。
+- **P2 评测口径**：`HLB_TAG`/`HLB_POLICY`/`HLB_BUDGET_ADVISORY`/`--tasks` 支持实验臂隔离；`parse_trace` 解析 `stoppedBy`/`guardKind`/`stopReason`/`tokens`；报告新增 guard 触发率、token 触顶率、步数中位、墙钟 P95、3 次一致题数并按 tag 分组。
+- **策略 A/B（负结果如实发布）**：2 题 × 3 次，exact 0/5 vs advisory+salience+verify-delivery+ratio=0.8 0/6；软警告让步数/token 翻 3 倍且无通过率增益，按「默认保守变体」原则**不切换默认策略**。新代码已通过挂载真 `src/bin` 的容器 smoke 验证。
+- **预算**：全部改动先压缩腾挪，未上调任何阈值，17,045 / 17,050（源文件 91/92、依赖 0、测试/源 0.43）。
+- **验证**：新增 `tests/guard-observability.test.ts`（4）；全量 `npm test` **449/449**；七门禁 **41/41**、`preflight:check` **37/37**、预算契约 4/4。
+- **留痕**：`docs/HARNESS-LB-ITERATION-2026-12-28.md`（已登记 INDEX.md）；实验运行数据仅本地，不推送远端。
+
 ## [2.51.3] — 2026-12-22 · 远端代码审查修复：2 P0 + 9 P1 + 5 P2（PATCH）
 
 - **目标**：用户要求「继续审查 github 远端的代码问题」，确认后「先修 P0-1/P0-2，预算先腾挪」，继而「剩下 9 个 P1 和 5 个 P2 一起修」。坚持不改判据/不写 external-results/不改 L4·verdict。
