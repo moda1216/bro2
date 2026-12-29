@@ -90,13 +90,15 @@ jobs:
           echo "本轮 --limit=$LIMIT"
           python3 examples/tb21-batch.py --limit "$LIMIT"
 
-      - name: 评测后进度 + 心跳落盘
+      - name: 评测后进度 + 心跳 + 归因报告同步落盘
         id: after
         run: |
           # 只数有效 ok trial；error/no-image 不计进度
           n=$(grep -c '"status": "ok"' data/bench/external/tb21-full-results.jsonl 2>/dev/null || echo 0)
           echo "count=$n" >> "$GITHUB_OUTPUT"
           python3 examples/bench-heartbeat.py "$n"
+          # 归因报告必须与结果文件同源重算，否则 external:benchmark 门禁与 npm test 会连锁失败
+          python3 examples/tb21-error-attribution.py
 
       - name: 回写结果到 main（仅当有新 trial）
         env:
@@ -107,6 +109,7 @@ jobs:
           git config user.email "bro2-bench-bot@users.noreply.github.com"
           if [ "$AFTER" -gt "$BEFORE" ]; then
             git add data/bench/external/tb21-full-results.jsonl \
+                    data/bench/external/tb21-error-attribution.json \
                     data/bench/external/tb21-supervisor-heartbeat.json
             git commit -m "bench(ci): 外部真实评测 +$((AFTER-BEFORE)) trial ($AFTER/267) [skip ci]"
             # 同步远端（cron 间隔 6h，concurrency 保证单 job，冲突概率极低）

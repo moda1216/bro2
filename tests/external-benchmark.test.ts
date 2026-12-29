@@ -29,7 +29,10 @@ test("external:benchmark 真实数据通过", () => {
   copyFileSync(ATTR_SRC, join(base, "data/bench/external/tb21-error-attribution.json"));
   const r = runIn(base);
   assert.equal(r.status, 0, r.out);
-  assert.match(r.out, /prepare-fail=330/);
+  // 常驻评测会持续追加 trial，prepare-fail 计数从结果文件动态算，避免硬编码随数据漂移
+  const rows = readFileSync(RESULT_SRC, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  const prepareFail = rows.filter((x) => x.status === "error" && x.err === "prepare-fail").length;
+  assert.match(r.out, new RegExp(`prepare-fail=${prepareFail}`));
 });
 
 test("改坏必红：缺 error 归因报告被拦截", () => {
