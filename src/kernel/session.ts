@@ -26,6 +26,7 @@ export interface SessionMeta {
   status: SessionStatus;
   trajectoryPath: string;
   parentId?: string;
+  rootSessionId?: string;
   forkAtSeq?: number;
   turns: number;
 }
@@ -93,7 +94,7 @@ export class SessionManager {
     return join(this.baseDir, `${id}.jsonl`);
   }
 
-  create(preset = "standard", title = "新会话"): Session {
+  create(preset = "standard", title = "新会话", lineage?: { parentId?: string; rootSessionId?: string }): Session {
     const id = newId("s");
     const meta: SessionMeta = {
       id,
@@ -103,6 +104,8 @@ export class SessionManager {
       updatedAt: new Date().toISOString(),
       status: SessionStatus.Active,
       trajectoryPath: this.trajPath(id),
+      ...(lineage?.parentId ? { parentId: lineage.parentId } : {}),
+      ...(lineage?.rootSessionId ? { rootSessionId: lineage.rootSessionId } : {}),
       turns: 0,
     };
     const traj = new Trajectory(meta.trajectoryPath);
@@ -144,6 +147,7 @@ export class SessionManager {
       status: SessionStatus.Active,
       trajectoryPath: childTrajPath,
       parentId: parent.id,
+      ...(parent.meta.rootSessionId ? { rootSessionId: parent.meta.rootSessionId } : {}),
       ...(uptoSeq !== undefined ? { forkAtSeq: uptoSeq } : {}),
       turns: parent.meta.turns,
     };

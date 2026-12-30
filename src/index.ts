@@ -152,7 +152,10 @@ export function createAgentOS(options: AgentOSOptions = {}): AgentOS {
 
   const record = (draft: EventDraft): Event => {
     const s = activeSessions.get(draft.sessionId);
-    return (s ? s.trajectory : globalTraj).append(draft);
+    const enriched: EventDraft = s?.meta.rootSessionId
+      ? { ...draft, rootSessionId: draft.rootSessionId ?? s.meta.rootSessionId, parentSessionId: draft.parentSessionId ?? s.meta.parentId }
+      : draft;
+    return (s ? s.trajectory : globalTraj).append(enriched);
   };
 
   const permissions = new PermissionPolicy({
@@ -380,7 +383,10 @@ export function createAgentOS(options: AgentOSOptions = {}): AgentOS {
   let loopRef: AgentLoop | undefined;
   const spawn: SpawnFn = async (presetName: string, task: string, ctx: SpawnContext): Promise<string> => {
     if (!loopRef) throw new Error("AgentLoop 尚未初始化");
-    const child = sessions.create(presetName, `子任务: ${task.slice(0, 24)}`);
+    const child = sessions.create(presetName, `子任务: ${task.slice(0, 24)}`, {
+      parentId: ctx.parentSessionId,
+      rootSessionId: ctx.rootSessionId ?? ctx.parentSessionId,
+    });
     activeSessions.set(child.id, child);
     const result = await loopRef.run({
       session: child,

@@ -45,7 +45,15 @@ export async function runCLI(os: AgentOS, options: CLIOptions = {}): Promise<voi
         os.approvals.resolve(req.id, ApprovalDecision.Approve);
         return;
       }
-      process.stdout.write(`\n${C.yellow}${C.bold}⚠ 需要审批${C.reset} ${req.toolName}\n理由: ${req.reason}\n参数: ${JSON.stringify(req.arguments).slice(0, 300)}\n`);
+      const from = req.subagentRunId ? ` [子 Agent ${req.subagentRunId}]` : "";
+      if (req.kind === "input_required") {
+        process.stdout.write(`\n${C.yellow}${C.bold}❓ 需要用户回答${C.reset}${from}: ${req.question ?? req.reason}\n`);
+        const a = (await rl.question("你的回答（留空=跳过）: ")).trim();
+        if (a) os.approvals.answer(req.id, a);
+        else os.approvals.respond(req.id, {});
+        return;
+      }
+      process.stdout.write(`\n${C.yellow}${C.bold}⚠ 需要审批${C.reset}${from} ${req.toolName}\n理由: ${req.reason}\n参数: ${JSON.stringify(req.arguments).slice(0, 300)}\n`);
       const a = (await rl.question("批准? [y=本次 / a=本会话始终 / n=拒绝]: ")).trim().toLowerCase();
       const decision = a === "a" ? ApprovalDecision.Always : a === "y" ? ApprovalDecision.Approve : ApprovalDecision.Deny;
       os.approvals.resolve(req.id, decision);

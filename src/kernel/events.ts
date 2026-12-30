@@ -150,6 +150,9 @@ export interface Event {
   seq: number;
   ts: string;
   sessionId: string;
+  /** 根会话 ID：子 Agent 事件上浮到父对话流时用于精确路由，不改写 sessionId 与轨迹归属。 */
+  rootSessionId?: string;
+  parentSessionId?: string;
   turn: number;
   step: number;
   type: EventType;

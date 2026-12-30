@@ -9,6 +9,7 @@ import type { MemoryStore } from "../../memory/store.ts";
 import { retrieve } from "../../memory/retrieval.ts";
 import { MemoryKind } from "../../memory/store.ts";
 import { EventType } from "../../kernel/events.ts";
+import type { ApprovalManager } from "../../governance/approval.ts";
 
 export const todoWrite = defineTool({
   name: "todo_write",
@@ -140,21 +141,39 @@ export const memorySearch = defineTool({
 
 export const askUser = defineTool({
   name: "ask_user",
-  description: "当信息不足或需要用户决策时提问。问题会写入轨迹并作为本轮结论返回给用户。",
+  description: "当信息不足或需要用户决策时提问。交互模式下阻塞等待用户回答并回收答案；headless/自动批准模式只把问题写入轨迹并作为结论上浮。",
   risk: RiskLevel.Safe,
+  // 必须大于 ApprovalManager 中断超时（默认 120s），否则工具层先砍断用户作答窗口。
+  timeoutMs: 150000,
   parameters: {
     type: "object",
     properties: { question: { type: "string", description: "要向用户提出的问题" } },
     required: ["question"],
     additionalProperties: false,
   },
-  handler: (args, ctx) => {
+  handler: async (args, ctx) => {
+    const question = String(args.question ?? "").trim();
     ctx.session.trajectory.append({
       sessionId: ctx.session.id, turn: ctx.turn, step: ctx.step,
       type: EventType.ContextInject,
-      payload: { kind: "question", content: args.question },
+      payload: { kind: "question", content: question },
     });
-    return `已记录待确认问题，请在终答中直接向用户提出：${args.question}`;
+    const approvals = ctx.runtime.get<ApprovalManager>("approvals");
+    const rootSessionId = ctx.session.meta.rootSessionId ?? ctx.session.id;
+    if (!approvals || approvals.isAutoApprove) {
+      return `已记录待确认问题，请在终答中直接向用户提出：${question}`;
+    }
+    const out = await approvals.ask({
+      sessionId: ctx.session.id,
+      rootSessionId,
+      subagentRunId: rootSessionId !== ctx.session.id ? ctx.session.id : undefined,
+      turn: ctx.turn, step: ctx.step,
+      question,
+      signal: ctx.signal,
+    });
+    return out.status === "answered" && out.answer
+      ? `用户回答：${out.answer}`
+      : `用户未回答（${out.reason ?? out.status}），请在终答中直接向用户提出：${question}`;
   },
 });
 

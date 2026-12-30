@@ -264,16 +264,23 @@ async function handle(os: AgentOS, req: IncomingMessage, res: ServerResponse): P
     if (cancelMatch && method === "POST") { json(res, 200, { task: os.orchestrator.cancel(decodeURIComponent(cancelMatch[1]!)) }); return; }
     json(res, 404, { error: `未知 MAF 路由: ${method} ${path}` }); return;
   }
-  if (path === "/api/approvals" && method === "GET") {
-    json(res, 200, { approvals: os.approvals.list() });
+  if ((path === "/api/approvals" || path === "/api/interruptions") && method === "GET") {
+    const root = url.searchParams.get("rootSessionId") ?? undefined;
+    const list = os.approvals.list(root);
+    json(res, 200, { approvals: list, interrupts: list });
     return;
   }
-  if (path.startsWith("/api/approvals/") && method === "POST") {
-    const id = path.slice("/api/approvals/".length);
+  if ((path.startsWith("/api/approvals/") || path.startsWith("/api/interruptions/")) && method === "POST") {
+    const prefix = path.startsWith("/api/approvals/") ? "/api/approvals/".length : "/api/interruptions/".length;
+    const id = path.slice(prefix);
     const b = await bodyJson(req);
-    const decision = String(b.decision ?? "deny");
-    const ok = os.approvals.resolve(id, decision as "approve" | "deny" | "always");
-    json(res, ok ? 200 : 404, { ok, id, decision });
+    const ok = typeof b.answer === "string"
+      ? os.approvals.answer(id, b.answer)
+      : os.approvals.respond(id, {
+          decision: String(b.decision ?? "deny") as "approve" | "deny" | "always",
+          ...(typeof b.note === "string" ? { note: b.note } : {}),
+        });
+    json(res, ok ? 200 : 404, { ok, id });
     return;
   }
 
@@ -334,7 +341,8 @@ async function handle(os: AgentOS, req: IncomingMessage, res: ServerResponse): P
     sseSend(res, "session", { sessionId });
     for (const w of fileWarnings) sseSend(res, "warning", { message: w }); // 非致命：跳过/截断要可见，不静默
     const dispose = os.runtime.bus.on("*", (e: Event) => {
-      if (e.sessionId === sessionId) sseSend(res, "event", e);
+      // 子 Agent 事件带 rootSessionId=父会话：上浮到当前对话流，让并发中断与工具轨迹可见。
+      if (e.sessionId === sessionId || e.rootSessionId === sessionId) sseSend(res, "event", e);
     });
     const heartbeat = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 15000);
     activeRuns.add(sessionId);

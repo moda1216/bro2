@@ -93,7 +93,12 @@ export class AgentLoop {
   }
 
   private record(opts: RunOptions, draft: EventDraft): Event {
-    const event = opts.session.trajectory.append(draft);
+    const meta = opts.session.meta;
+    // 子 Agent 的事件带根会话 ID 上浮到父对话流，sessionId 与轨迹归属保持不变。
+    const enriched: EventDraft = meta.rootSessionId
+      ? { ...draft, rootSessionId: draft.rootSessionId ?? meta.rootSessionId, parentSessionId: draft.parentSessionId ?? meta.parentId }
+      : draft;
+    const event = opts.session.trajectory.append(enriched);
     void this.deps.runtime.publish(event);
     opts.onEvent?.(event);
     return event;
@@ -348,8 +353,12 @@ export class AgentLoop {
           }
           if (check.decision === "ask") {
             const decision = await this.deps.approvals.request({
-              sessionId: session.id, turn, step,
+              sessionId: session.id,
+              rootSessionId: session.meta.rootSessionId ?? session.id,
+              subagentRunId: session.meta.rootSessionId ? session.id : undefined,
+              turn, step,
               toolName: checkedName, arguments: call.arguments, reason: check.reason,
+              signal: controller.signal,
             });
             if (decision === ApprovalDecision.Deny) {
               this.recordToolResult(opts, turn, step, {

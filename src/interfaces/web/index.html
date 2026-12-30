@@ -253,10 +253,11 @@ pre.code{background:var(--code);border-radius:7px;padding:10px;font-size:10.5px;
 
 <div class="modal-mask" id="modalMask">
   <div class="modal">
-    <h3>⚠ 需要人工审批</h3>
+    <h3 id="modalTitle">⚠ 需要人工审批</h3>
     <div class="r" id="modalReason"></div>
+    <div id="modalQuestion" style="display:none"><input id="modalAnswer" type="text" placeholder="输入你的回答…" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;background:var(--panel-2);color:var(--text);margin:8px 0;outline:none" /></div>
     <pre class="code" id="modalArgs"></pre>
-    <div class="acts">
+    <div class="acts" id="modalActs">
       <button class="btn" data-dec="deny">拒绝</button>
       <button class="btn" data-dec="approve">批准本次</button>
       <button class="btn primary" data-dec="always">本会话始终允许</button>
@@ -267,7 +268,7 @@ pre.code{background:var(--code);border-radius:7px;padding:10px;font-size:10.5px;
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const state = { sessionId: null, status: {}, tab: "overview", sending: false, assistantEl: null, calls: {}, approvalId: null, traceEvents: [], replayEvents: [], globalEvents: [], running: new Set(), scope: "all", sessionTitles: {}, ledgerMaxSeq: {}, maf: null, mafTasks: [], mafAudit: [], mafCluster: null, images: [], files: [], artifacts: [], sessions: [], taskQuery: "", taskFilter: "all", scene: "office" };
+const state = { sessionId: null, status: {}, tab: "overview", sending: false, assistantEl: null, calls: {}, pendingInterrupts: [], seenSeq: new Set(), traceEvents: [], replayEvents: [], globalEvents: [], running: new Set(), scope: "all", sessionTitles: {}, ledgerMaxSeq: {}, maf: null, mafTasks: [], mafAudit: [], mafCluster: null, images: [], files: [], artifacts: [], sessions: [], taskQuery: "", taskFilter: "all", scene: "office" };
 const fileToImage = (file) => new Promise((res, rej) => { if (!file.type.startsWith("image/")) return rej(new Error("仅支持图片文件")); if (file.size > 5 * 1024 * 1024) return rej(new Error("单张图片 ≤5MB")); const r = new FileReader(); r.onload = () => res({ url: r.result, mimeType: file.type, name: file.name }); r.onerror = () => rej(new Error("读取图片失败")); r.readAsDataURL(file); });
 async function addImages(files) { for (const f of files) { if (state.images.length >= 4) { toast("图片最多 4 张"); break; } try { state.images.push(await fileToImage(f)); } catch (e) { toast(e.message); } } renderImages(); }
 function renderImages() { $("#imgPreview").innerHTML = state.images.map((im, i) => `<span style="display:inline-flex;align-items:center;gap:3px;border:1px solid var(--border);border-radius:7px;padding:3px 5px;background:var(--panel-2)"><img src="${im.url}" style="width:38px;height:38px;object-fit:cover;border-radius:4px"/><span style="font-size:9px;color:var(--muted);max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(im.name || "粘贴图片")}</span><b style="cursor:pointer;color:var(--muted)" data-rmimg="${i}">×</b></span>`).join("") + state.files.map((f, i) => `<span style="display:inline-flex;align-items:center;gap:3px;border:1px solid var(--border);border-radius:7px;padding:3px 5px;background:var(--panel-2)"><span style="font-size:16px">📄</span><span style="font-size:9px;color:var(--muted);max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.name)}</span><b style="cursor:pointer;color:var(--muted)" data-rmfile="${i}">×</b></span>`).join(""); $("#imgPreview").querySelectorAll("[data-rmimg]").forEach((b) => b.onclick = () => { state.images.splice(Number(b.dataset.rmimg), 1); renderImages(); }); $("#imgPreview").querySelectorAll("[data-rmfile]").forEach((b) => b.onclick = () => { state.files.splice(Number(b.dataset.rmfile), 1); renderImages(); }); }
@@ -342,15 +343,41 @@ function finishToolCard(r) {
   $("#stream").scrollTop = $("#stream").scrollHeight;
 }
 
-function showApproval(req) {
-  state.approvalId = req.id;
-  $("#modalReason").textContent = `${req.toolName} · ${req.reason}`;
-  $("#modalArgs").textContent = JSON.stringify(req.arguments, null, 2);
+// 统一中断队列：审批与子 Agent 提问共用，按唯一 interrupt id 精确回收，不覆盖并发请求。
+function renderInterrupt() {
+  const q = state.pendingInterrupts, cur = q[0];
+  if (!cur) { $("#modalMask").classList.remove("on"); return; }
+  const isAsk = cur.kind === "input_required";
+  $("#modalTitle").textContent = isAsk ? "❓ 需要用户回答" : "⚠ 需要人工审批";
+  const from = cur.subagentRunId ? `来自子 Agent ${cur.subagentRunId} · ` : "";
+  $("#modalReason").textContent = `${from}${isAsk ? (cur.question || cur.reason) : `${cur.toolName} · ${cur.reason}`}（待处理 ${q.length} 条）`;
+  $("#modalQuestion").style.display = isAsk ? "block" : "none";
+  $("#modalArgs").style.display = isAsk ? "none" : "block";
+  $("#modalArgs").textContent = isAsk ? "" : JSON.stringify(cur.arguments, null, 2);
+  $("#modalActs").innerHTML = isAsk
+    ? '<button class="btn" data-dec="skip">跳过提问</button><button class="btn primary" data-dec="answer">提交回答</button>'
+    : '<button class="btn" data-dec="deny">拒绝</button><button class="btn" data-dec="approve">批准本次</button><button class="btn primary" data-dec="always">本会话始终允许</button>';
   $("#modalMask").classList.add("on");
+  if (isAsk) $("#modalAnswer").value = "";
 }
-function hideApproval() { state.approvalId = null; $("#modalMask").classList.remove("on"); }
+function enqueueInterrupt(req) {
+  if (!req || !req.id || state.pendingInterrupts.some((x) => x.id === req.id)) return;
+  state.pendingInterrupts.push(req); renderInterrupt();
+}
+function dequeueInterrupt(id) {
+  const before = state.pendingInterrupts.length;
+  state.pendingInterrupts = state.pendingInterrupts.filter((x) => x.id !== id);
+  if (state.pendingInterrupts.length !== before) renderInterrupt();
+}
+async function loadPendingInterrupts() {
+  try { const d = await api("/api/interruptions"); for (const r of (d.interrupts || [])) enqueueInterrupt(r); } catch {}
+}
 
 function onEvent(e) {
+  // seq 是「会话内」递增，双通道去重必须带 sessionId，否则不同子 Agent 的同 seq 事件会被误丢。
+  const key = `${e.sessionId || ""}:${e.seq || ""}`;
+  if (e.seq && state.seenSeq.has(key)) return;
+  if (e.seq) { state.seenSeq.add(key); if (state.seenSeq.size > 5000) state.seenSeq.clear(); }
   state.traceEvents.push({ ...e, _src: "live" });
   const p = e.payload || {};
   if (e.type === "tool.call") {
@@ -358,9 +385,9 @@ function onEvent(e) {
   } else if (e.type === "tool.result") {
     finishToolCard(p.result || {});
   } else if (e.type === "approval.request") {
-    showApproval(p.request || {});
+    enqueueInterrupt(p.request || {});
   } else if (e.type === "approval.resolved") {
-    hideApproval();
+    dequeueInterrupt(p.id);
   } else if (e.type === "guard" || e.type === "error") {
     addMsg("system", `[${e.type}] ${JSON.stringify(p).slice(0, 300)}`);
   } else if (e.type === "context.compaction") {
@@ -724,6 +751,8 @@ function connectGlobalStream() {
   es.addEventListener("running-snapshot", (m) => { applyRunning(JSON.parse(m.data).active || []); });
   es.addEventListener("event", (m) => {
     const e = JSON.parse(m.data);
+    // 子 Agent 的中断/应答也经全局流触发弹窗队列；onEvent 按 seq 去重，避免双通道重复渲染。
+    if (e.type === "approval.request" || e.type === "approval.resolved") onEvent(e);
     if ((e.seq || 0) <= (state.ledgerMaxSeq[e.sessionId] || 0)) return;
     state.globalEvents.push({ ...e, _src: "live", _task: e.sessionId || "" });
     state.ledgerMaxSeq[e.sessionId] = e.seq || 0;
@@ -845,15 +874,21 @@ $("#rebuildBtn").onclick = () => { state.tab = "rebuild"; document.querySelector
 $("#tamperBtn").onclick = tamperSelfTest;
 $("#exportBtn").onclick = exportSnapshot;
 document.querySelectorAll("[data-dec]").forEach((b) => b.onclick = async () => {
-  if (!state.approvalId) return;
-  try { await post(`/api/approvals/${encodeURIComponent(state.approvalId)}`, { decision: b.dataset.dec }); }
-  catch (e) { alert(e.message); }
-  hideApproval();
+  const cur = state.pendingInterrupts[0];
+  if (!cur) return;
+  const dec = b.dataset.dec;
+  const body = dec === "answer" ? { answer: $("#modalAnswer").value.trim() }
+    : dec === "skip" ? { note: "用户跳过提问" }
+    : { decision: dec };
+  try { await post(`/api/interruptions/${encodeURIComponent(cur.id)}`, body); }
+  catch (e) { alert(e.message); return; }
+  dequeueInterrupt(cur.id);
 });
 
 (async () => {
   try {
     await loadStatus();
+    await loadPendingInterrupts();
     await loadSessions();
     await loadGlobalHistory();
     connectGlobalStream();

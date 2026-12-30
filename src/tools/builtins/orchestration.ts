@@ -28,7 +28,8 @@ export const delegate = defineTool({
     required: ["tasks"],
     additionalProperties: false,
   },
-  timeoutMs: 120000,
+  // 等待人工中断的时间由独立中断超时（120s）约束，故 delegate 总窗口放宽，避免用户在作答前被工具层砍掉。
+  timeoutMs: 600000,
   handler: async (args, ctx) => {
     const presets = ctx.runtime.require<PresetRegistry>("presets");
     const preset = presets.resolve(ctx.session.preset);
@@ -39,6 +40,7 @@ export const delegate = defineTool({
     if (tasks.length === 0) return "没有子任务";
     const results = await runner.run(tasks, {
       parentSessionId: ctx.session.id,
+      rootSessionId: ctx.session.meta.rootSessionId ?? ctx.session.id,
       turn: ctx.turn,
       step: ctx.step,
       ...(ctx.signal ? { signal: ctx.signal } : {}),

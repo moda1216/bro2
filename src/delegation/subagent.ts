@@ -24,6 +24,8 @@ export interface SubTaskResult {
 
 export interface SpawnContext {
   parentSessionId: string;
+  /** 根会话 ID：所有子 Agent 事件与中断都带上它，前端按此汇总。 */
+  rootSessionId?: string;
   turn: number;
   step: number;
   signal?: AbortSignal;
@@ -79,7 +81,11 @@ export class SubAgentRunner {
           payload: { task: t.task.slice(0, 200), preset, depth: ctx.depth + 1 },
         });
         try {
-          const output = await this.spawn(preset, fullTask, { ...ctx, depth: ctx.depth + 1 });
+          const output = await this.spawn(preset, fullTask, {
+            ...ctx,
+            rootSessionId: ctx.rootSessionId ?? ctx.parentSessionId,
+            depth: ctx.depth + 1,
+          });
           results[i] = { task: t.task, preset, ok: true, output, elapsedMs: Date.now() - started };
         } catch (err) {
           results[i] = {

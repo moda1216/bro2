@@ -8,6 +8,16 @@
 > 发布动作（强制）：feature 完成 → `npm run project:status` 全绿 → `git tag -a vX.Y.Z` → 追加本条目 → 同步 [DELIVERABLES.md](./DELIVERABLES.md) §3 状态。
 > 产出物管理三件套：`DELIVERABLES.md`（登记册）· `CHANGELOG.md`（本文件）· `ROADMAP.md`（演进）。
 
+## [2.51.5] — 2026-12-30 · 统一中断与多子 Agent 并发提问路由（MINOR）
+
+- **目标**：修补「前端审批单槽覆盖」「子 Agent 审批不上浮父聊天窗」两个缺口，并实现多个 sub-agent 并发向用户提问、按 ID 精确回收各自答案。动手前调研 Claude Code / Agent SDK、OpenAI Agents SDK、LangGraph、AG-UI 1.0、A2A，采用 **AG-UI 式统一中断为主 + Claude Code 式 headless 降级**。
+- **内核**：`ApprovalManager` 扩展为统一中断管理器，唯一 `id` + `rootSessionId` + `subagentRunId` + `kind` + `question`/`responseSchema` + `expiresAt`；`pending` Map 按 id 精确 resolve 且幂等；审批超时仍 `deny`，提问超时/取消显式 `cancelled`。
+- **事件上浮**：`Event`/`SessionMeta` 增加 `rootSessionId`/`parentSessionId`，`loop.record()` 与 `index.record()` 统一补齐；`/api/chat` SSE 按 `sessionId || rootSessionId` 聚合子 Agent 事件，各会话 Trajectory 归属不变。
+- **工具与生命周期**：`ask_user` 交互模式下阻塞等待并把 `用户回答：…` 回灌给发起提问的子 Agent，headless/`autoApprove` 保持原语义；`ask_user` 超时 150s > 中断 120s、`delegate` 超时放宽至 600s，避免用户作答窗口被工具层砍断；CLI 支持输入回答。
+- **前端**：`index.html` / `classic.html` 由单槽 `approvalId` 改为 `pendingInterrupts` 队列，统一弹窗区分提问/审批并标注来源子 Agent、待处理条数；初始化 `GET /api/interruptions` 全量恢复；全局流触发弹窗并按 `${sessionId}:${seq}` 去重（实跑发现不同子 Agent 会话内 `seq` 相同，只用 seq 会误丢中断）。
+- **API**：新增 `GET /api/interruptions` 与 `POST /api/interruptions/<id>`（按 `answer` 或 `decision` 精确应答），旧 `/api/approvals/<id>` 保持兼容。
+- **验证**：新增 `tests/interrupt-routing.test.ts` 4 个契约用例（3 子 Agent 并发乱序回填、审批/提问超时与取消、headless 降级、前端双页面队列与去重断言）；复杂 case 实录见 `docs/INTERRUPT-ROUTING-TRACE-2026-12-30.md`；`npm test` 453/453、阻断门禁 41/41；预算 17,236/17,250（§11 留痕上调 +200）。
+
 ## [2.51.4] — 2026-12-28 · Harness Leaderboard 轨迹归因与可观测性迭代（PATCH）
 
 - **目标**：用户要求「参考 harness leaderboard 横向对比 bro2 的 harness 水位」「基于全部启发完善 bro2 后推送 github」。7 题 × 3 次 × 双臂真跑（42/42 有效、0 error）：bro2 4/21=0.1905 vs minimal 6/21=0.2857，配对 Δ=−0.0952、bootstrap 95% CI [−0.2857, 0.0] 不显著，差异仅在 `constraints-scheduling` 一题；绝对分仅 positioning-only（评测模型弱于榜单），不改 L4/verdict、不写 external-results。
