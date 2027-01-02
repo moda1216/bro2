@@ -1,25 +1,25 @@
 {
-  "generatedAt": "2027-01-01T20:10:36.807336+00:00",
+  "generatedAt": "2027-01-02T07:07:09.418106+00:00",
   "generatedFrom": "data/bench/external/tb21-full-results.jsonl",
   "statusCounts": {
-    "ok": 47,
-    "error": 361,
-    "total": 408
+    "ok": 51,
+    "error": 369,
+    "total": 420
   },
-  "okPassed": 13,
-  "okPassedRate": 0.2766,
+  "okPassed": 16,
+  "okPassedRate": 0.3137,
   "errCounts": {
-    "prepare-fail": 349,
-    "provider-error": 12
+    "prepare-fail": 355,
+    "provider-error": 14
   },
   "attribution": {
     "prepare-fail": {
-      "count": 349,
+      "count": 355,
       "meaning": "任务镜像准备失败（docker pull/build/依赖解析），发生在 bro2 执行之前，与 harness/模型能力无关",
       "action": "修镜像/换源/跳过无判别力任务"
     },
     "provider-error": {
-      "count": 12,
+      "count": 14,
       "meaning": "模型端点层错误（限流/下线/超时）",
       "action": "换端点/退避，禁止当作能力结论"
     }
@@ -36,13 +36,14 @@
     "code-from-image",
     "constraints-scheduling",
     "count-dataset-tokens",
+    "custom-memory-heap-crash",
     "modernize-scientific-stack",
     "mteb-leaderboard",
     "mteb-retrieve",
     "sam-cell-seg",
     "train-fasttext"
   ],
-  "verdict": "not-proven — L4 not-achieved；有效样本 47 条（通过 13），远低于统计功效下限；error 361 已归因，不构成能力结论；不写 external-results.json",
+  "verdict": "not-proven — L4 not-achieved；有效样本 51 条（通过 16），远低于统计功效下限；error 369 已归因，不构成能力结论；不写 external-results.json",
   "honesty": [
     "只数 status=ok 为有效样本；error 一律不进分母",
     "prepare-fail 发生在任务准备阶段，不是 bro2 执行失败",
